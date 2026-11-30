@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moneyball Fantasy Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a stat terminal for someone who already knows the basics
+   IDEA a federation scouting report: sky-blue masthead, dense heat-shaded stat sheets
+   PICTURE the stat lab table itself, every cell tinted by its percentile within position
+   COLOUR night #0b1726 ground, sky #4fb3e8 masthead and heat, orange #ff7a1a for yours/what matters
+   TYPE Outfit 600/700 display + Inter text
+   LAYOUT masthead band with tabs; lab first; league sheets, team environment and grids below; phone stacks */
+:root{color-scheme:dark;--bg:#0b1726;--panel:#10213a;--panel2:#152a48;--line:#1f3a5e;--ink:#eaf2fb;--mute:#93abc9;--sky:#4fb3e8;--acc:#ff7a1a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.tab,.kpis b,.big{font-family:Outfit,Inter,sans-serif}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.04;margin:0;font-weight:700;letter-spacing:-.02em;color:#07182b}
+h2{font-size:26px;line-height:1.1;margin:0 0 4px;font-weight:700}
+h3{font-size:19px;margin:0;font-weight:600;line-height:1.15}
+.wrap{max-width:1400px;margin:0 auto;padding:0 max(16px,3vw)}
+header{background:var(--sky);color:#07182b;padding:22px 0 0}
+.sub{margin:4px 0 14px;font-size:14px;color:#0d2d4a;max-width:90ch}
+.lg{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.lg a{text-decoration:none;color:#07182b;background:rgba(7,24,43,.1);border-radius:8px;padding:5px 9px;font-size:13px;line-height:1.25}
+.lg a b{display:block;font-family:Outfit;font-size:17px}
+.tabs{display:flex;gap:2px}
+.tab{appearance:none;border:0;background:transparent;color:#07182b;font-size:20px;font-weight:600;padding:10px 18px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+section{padding:26px 0;border-bottom:1px solid var(--line)}
+.note{font-size:13px;color:var(--mute);margin:4px 0}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+select,input[type=search]{font:15px Inter,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+input[type=search]{width:min(260px,100%)}
+.seg{display:flex;flex-wrap:wrap;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{font:600 14px Inter,sans-serif;background:transparent;color:var(--mute);border:0;border-radius:7px;padding:8px 12px;min-height:38px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sky);color:#07182b}
+.btn{font:600 14px Inter,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+.btn[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.scroll{overflow:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--panel);z-index:2;font-size:12px}
+th.s{cursor:pointer}th.s:hover{color:var(--ink)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.lab td.pl,.lab th.pl{position:sticky;left:0;background:var(--bg);z-index:1;min-width:190px;max-width:230px;white-space:normal}
+.lab th.pl{z-index:3;background:var(--panel)}
+.pos{font-size:11px;font-weight:600;color:var(--mute)}
+.mine{color:var(--acc);font-weight:700}
+.chip{display:inline-block;min-width:34px;text-align:center;border-radius:5px;padding:0 4px;font-weight:700;font-variant-numeric:tabular-nums}
+.grp{border-top:1px solid var(--line)}
+.grp>summary{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;cursor:pointer;padding:10px 0;min-height:44px}
+.grp>summary .big{font-size:22px;font-weight:700}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chead{display:flex;justify-content:space-between;gap:10px}
+.fmt{color:var(--mute);font-size:13px}
+.rec{text-align:right;white-space:nowrap}.rec b{font-family:Outfit;font-size:28px;line-height:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.8em,1fr));gap:6px}
+.kpis div{background:var(--panel2);border-radius:8px;padding:5px 9px}
+.kpis span{display:block;font-size:11px;color:var(--mute)}
+.kpis b{font-size:20px;font-variant-numeric:tabular-nums}
+.meter{height:8px;background:#203a5c;border-radius:5px;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc)}
+.tag{font-size:11px;font-weight:700;padding:0 5px;border-radius:4px;background:#25426a}
+.two{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.bars .row{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 5em;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+.bars .bar{height:16px;border-radius:3px;background:#1b3354;position:relative}.bars .bar i{position:absolute;inset:0 auto 0 0;background:var(--sky);border-radius:3px}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.cell{min-width:58px;text-align:center;font-size:12px;line-height:1.2;padding:5px 3px;border-radius:4px}
+details.wts{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin-top:8px}
+details.wts summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.wgrid{display:grid;gap:6px 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));padding:6px 0 10px}
+.wgrid label{display:grid;grid-template-columns:1fr auto;font-size:13px}
+.wgrid input{grid-column:1/-1;accent-color:var(--acc);width:100%;height:26px}
+.keyg{display:grid;gap:14px 26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));padding:8px 0 12px}
+.keyg h3{font-size:16px;color:var(--sky);margin:0 0 4px}
+.keyg dl{margin:0;display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:4px 10px;font-size:13px}
+.keyg dt{font-weight:600}.keyg dd{margin:0;color:var(--mute)}
+.lu{display:flex;flex-direction:column;font-size:12px;color:var(--mute)}.lu input{width:64px;font:15px Inter,sans-serif;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:44px}
+.trgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.srch{position:relative}.srch input{width:100%}
+.sugg{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:none}
+.sugg button,.chips button,.picks button{all:unset;box-sizing:border-box;cursor:pointer}
+.sugg button{display:flex;justify-content:space-between;gap:10px;width:100%;padding:9px 12px;min-height:44px;align-items:center;border-bottom:1px solid var(--line);font-size:14px}
+.sugg button:hover,.sugg button:focus-visible{background:#1d3a62}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button,.picks button{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+.chips button:hover,.picks button:hover{border-color:var(--sky)}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.trow button{font:600 18px Inter;background:none;border:0;color:var(--mute);cursor:pointer;min-width:36px;min-height:36px}
+.trow button:hover{color:var(--acc)}
+.tbar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:8px 0}
+.tbar div{display:flex;align-items:center;padding:0 10px;font-weight:700;font-size:14px;white-space:nowrap}
+.verdict{font-family:Outfit;font-size:26px;font-weight:700}
+button.nm{all:unset;cursor:pointer;font-weight:700;color:var(--ink);border-bottom:1px dotted var(--mute)}button.nm:hover{color:var(--sky)}button.nm:focus-visible{outline:2px solid var(--acc)}
+#bdWrap{position:fixed;inset:0;z-index:50}#bdBack{position:absolute;inset:0;background:rgba(3,10,20,.6)}
+#bd{position:absolute;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:18px max(16px,2vw) 40px}
+#bdX{position:sticky;top:0;float:right;z-index:2}
+.bdsec{margin-top:16px}.bdsec h3{color:var(--sky);font-size:16px;margin-bottom:6px}
+.eq{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;white-space:pre}
+.pkrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pkrow select{min-height:40px}
+.hide{display:none!important}
+footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
+@media(max-width:600px){.tab{font-size:17px;padding:8px 12px}.lab td.pl,.lab th.pl{min-width:140px}.bars .row{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4em}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <button type="button" id="pbOpen" class="pb-btn" aria-haspopup="dialog">📘 Playbook</button>
+  <h1>Moneyball Fantasy Board</h1>
+  <p class="sub" id="asof"></p>
+  <div class="lg" id="lgStrip"></div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-v="v26">Rest of 2026</button><button class="tab" role="tab" aria-selected="false" data-v="v27">2027 / Dynasty</button><button class="tab" role="tab" aria-selected="false" data-v="vtr">Trade calculator</button><button class="tab" role="tab" aria-selected="false" data-v="vkt">Model vs KTC</button><button class="tab" role="tab" aria-selected="false" data-v="vout">Outliers</button><button class="tab" role="tab" aria-selected="false" data-v="vres">Research</button></div>
+</div></header>
+
+<main>
+<div id="v26">
+<section><div class="wrap">
+  <h2>Stat lab</h2>
+  <p class="note">Hover any column header for its definition, or open the stat key below. Cell shade = percentile within position (brighter = better; for drops, pressure and sack rate, lower is shaded better). Routes are estimated as snaps × team dropback rate. First-read, catchable, contested, drop and screen data come from FTN charting. Separation, cushion, YAC over expected, NGS RYOE, time to throw and aggressiveness come from Next Gen Stats (qualified players only). Broken tackles, yards before/after contact, pressure and bad throws come from PFR.</p>
+  <div class="controls"><div class="seg" id="posA"></div><div class="seg" id="viewA"></div></div>
+  <div class="controls"><input type="search" id="qA" placeholder="Player, team or college" aria-label="Search"><select id="clsA" aria-label="Draft class"></select><select id="rdA" aria-label="Round"></select><select id="hsA" aria-label="Years past high school"></select><button class="btn" id="grpA" aria-pressed="true">Draft-class dropdowns</button><button class="btn" id="mineA" aria-pressed="false">Mine only</button></div>
+  <details class="wts"><summary>Formula weights (drag to re-rank; updates everything)</summary><div class="wgrid" id="wts"></div><button class="btn" id="resetW">Reset</button></details>
+  <details class="wts" id="keyBox"><summary>Stat key (what every column means)</summary><div id="key" class="keyg"></div></details>
+  <div id="labA" style="margin-top:10px"></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Your leagues</h2>
+  <div class="grid" id="leagues"></div>
+</div></section>
+
+<section><div class="wrap two">
+  <div><h2>Team environment</h2><p class="note">PROE = pass rate over expected in neutral game states (downs 1–3, win probability 20–80%, quarters 1–3). Plays/g includes pass and run plays only.</p><div class="scroll" style="max-height:560px"><table id="team"></table></div></div>
+  <div><h2>Week 12 bench vs starter</h2><p class="note">Sleeper Week 12 projections.</p><div class="scroll"><table id="swaps"></table></div>
+  <h2 style="margin-top:22px">Rostered on 3+ of your teams</h2><div class="bars" id="expo"></div></div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Weeks 12–17 matchup grid</h2>
+  <p class="note">Shade = PPR points the opponent allows to the selected position per game (brighter = softer). Bold number = Vegas implied team total (Weeks 12–13). ❄ = cold outdoor stadium, ⌂ = dome.</p>
+  <div class="controls"><div class="seg" id="gridPos"></div></div>
+  <div class="scroll"><table id="mgrid"></table></div>
+</div></section>
+
+<section><div class="wrap two">
+  <div><h2>TD luck: furthest below expected</h2><div class="scroll"><table id="buys"></table></div></div>
+  <div><h2>TD luck: furthest above expected</h2><div class="scroll"><table id="sells"></table></div></div>
+</div></section>
+
+<section><div class="wrap"><h2>Survivor: favorites by 5+</h2><div class="scroll"><table id="surv"></table></div></div></section>
+</div>
+
+<div id="v27" class="hide">
+<section><div class="wrap">
+  <h2>Dynasty lab</h2>
+  
+  <div class="controls"><div class="seg" id="posB"></div><div class="seg" id="viewB"></div></div>
+  <div class="controls"><input type="search" id="qB" placeholder="Player, team or college" aria-label="Search"><select id="clsB" aria-label="Draft class"></select><select id="rdB" aria-label="Round"></select><select id="hsB" aria-label="Years past high school"></select><button class="btn" id="grpB" aria-pressed="true">Draft-class dropdowns</button><button class="btn" id="mineB" aria-pressed="false">Mine only</button></div>
+  <details class="wts" open><summary>Dynasty formula</summary>
+    <p class="note" style="margin:0"><b>Dyn value = [Projection weight × Proj score + (1 − Projection weight) × Core × Window] × (1 + Prospect adj) × (1 + Trend adj)</b>. <b>Proj score</b> comes from <b>Projected PPG = Rate × Role</b>, two models trained on every 2014–2025 player-season, each one seen twice: as it looked after Week 11 (where we are now) and at season's end. <b>Rate</b> = points per full game of snaps (so relief cameos and games he left hurt don't drag it). <b>Role</b> = expected share of snaps in the weeks he's healthy, learned from today's depth chart, his snap share over his last 4 healthy weeks, how many straight games he's started, and draft capital. There's no hand-set "stats vs. draft slot" split: both models see his production next to his career games, age, experience and draft pick, and learn from history how much a 3-game sample from a 22-year-old #1 pick should count versus 3 games from a 30-year-old backup. Injuries never count against a player: weeks he's out aren't in the denominator, and a currently hurt player is judged by his role when healthy, not his spot on today's depth chart. Being benched or out of the league does count. Players with no NFL snaps use what their draft slot historically produced per healthy week, busts included. A player on no NFL roster projects 0. Projected PPG minus your lineup's replacement starter, for 2027–29 with later years discounted 15%, gives the Proj score. Talent scores are shrunk toward the position average when the sample is small (150 routes / 60 carries / 150 dropbacks / 4 games). Click any player's name for his full breakdown<div class="scroll" style="margin:8px 0"><table id="bt"></table></div><p class="note" style="margin:0"> <b>Core</b> = Talent (position-percentile usage/efficiency score) blended with <b>VOR score</b>: raw PPG over a replacement starter for your format (60% xFP/g + 40% FP/g), scaled so the 98th-percentile player = 100. <b>Window</b> comes from your 2015–2020 fantasy-class aging study: each position's PPG-as-%-of-peak curve by age, times a decline penalty that ramps up around that position's average regression age (QB 31.0, RB 26.8, WR 28.6, TE 29.0). It's averaged over the next N seasons, each later season discounted 15%, then raised to the age-weight power. <b>Prospect adj</b> = draft capital + years past HS. <b>Trend adj</b> = last-4-week xFP vs season xFP, capped. Your league cards use each league's own format automatically.</p>
+    <div class="wgrid">
+      <label>Lineup preset<b></b><select id="fmtS" aria-label="Lineup preset" style="grid-column:1/-1"></select></label>
+      <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px" id="luBox"></div>
+      <label>Value model<b></b><select id="vmS" aria-label="Value model" style="grid-column:1/-1"><option value="trade">Trade model (learned, 2012–2025)</option><option value="classic">Classic formula (sliders)</option></select></label>
+      <label>Future discount per season<b id="discv"></b><input type="range" id="discR" min="60" max="100" step="5" aria-label="Future discount per season"></label>
+      <label>TE premium (+0.5/rec)<b></b><button class="btn" id="tepB" aria-pressed="false" style="grid-column:1/-1">Off</button></label>
+      <label style="display:none">Draft-capital prior strength (games)<b id="pkv"></b><input type="range" id="pkR" min="0" max="30" step="1" aria-label="Draft capital prior strength"></label>
+
+      <label>QB value multiplier<b id="qbv"></b><input type="range" id="qbR" min="50" max="120" step="5" aria-label="QB value multiplier"></label>
+      <label>Projection weight<b id="pwv"></b><input type="range" id="pwR" min="0" max="100" step="5" aria-label="Projection weight"></label>
+      <label>Talent vs production<b id="talv"></b><input type="range" id="talR" min="0" max="100" step="5" aria-label="Talent share of core"></label>
+      <label>Value window (seasons)<b id="horv"></b><input type="range" id="horR" min="1" max="5" step="1" aria-label="Seasons in window"></label>
+      <label>Draft-capital weight (max ±%)<b id="dcv"></b><input type="range" id="dcR" min="0" max="20" step="1" aria-label="Draft capital weight"></label>
+      <label>Early-declare weight (max ±%)<b id="hsv"></b><input type="range" id="hsR" min="0" max="15" step="1" aria-label="Early declare weight"></label>
+      <label>Age weight (power on Window)<b id="akv"></b><input type="range" id="akR" min="5" max="30" step="1" aria-label="Age weight"></label>
+      <label>Decline penalty at regression age<b id="dwv"></b><input type="range" id="dwR" min="0" max="80" step="5" aria-label="Decline penalty"></label>
+      <label>Trend weight (max ±%)<b id="trv"></b><input type="range" id="trR" min="0" max="15" step="1" aria-label="Trend weight"></label>
+      <label>Replacement level<b id="replv" style="font-weight:400;font-size:12px"></b></label>
+    </div>
+    <button class="btn" id="resetDP">Reset dynasty formula</button>
+  </details>
+  <details class="wts"><summary>Stat key (what every column means)</summary><div id="key2" class="keyg"></div></details>
+  <div id="labB" style="margin-top:10px"></div>
+</div></section>
+<section><div class="wrap"><h2>Your dynasty rosters</h2><div class="grid" id="dyn"></div></div></section>
+<section><div class="wrap two">
+  <div><h2>2027 class: early boards</h2><div class="scroll"><table><thead><tr><th>Prospect</th><th>Pos</th><th>School</th><th>Board note</th></tr></thead><tbody>
+    <tr><td>Jeremiah Smith</td><td>WR</td><td>Ohio State</td><td>Consensus 1.01</td></tr><tr><td>Charlie Becker</td><td>WR</td><td>Indiana</td><td>Early 1st</td></tr><tr><td>Arch Manning</td><td>QB</td><td>Texas</td><td>Possible No. 1 NFL pick</td></tr><tr><td>Dante Moore</td><td>QB</td><td>Oregon</td><td>Top QB on some boards</td></tr><tr><td>Drew Mestemaker</td><td>QB</td><td>Oklahoma State</td><td>Top-3 SF on one board</td></tr><tr><td>Darian Mensah</td><td>QB</td><td>Miami</td><td>Early SF 1st</td></tr><tr><td>Trey'Dez Green</td><td>TE</td><td>LSU</td><td>Top TE</td></tr></tbody></table></div>
+  <p class="note">Brugler top 50: 18 fantasy-position players (2026 class had 13).</p></div>
+  <div><h2>Rookie WR top-48 rate by NFL round, 2016–25</h2><div class="bars" id="cap"></div>
+  <h2 style="margin-top:20px">WR hit rate by years past high school (top-100 picks)</h2><div class="bars" id="hsr"></div></div>
+</div></section>
+</div>
+<div id="vtr" class="hide">
+<section><div class="wrap">
+  <h2>Trade calculator</h2>
+  <p class="note">Dynasty mode uses Dyn value with the team's real lineup and TE premium. Rest-of-2026 mode uses Stretch (score + Weeks 15–17 schedule). Your Dynasty formula sliders apply here too.</p>
+  <div class="controls">
+    <label class="lu">Team<select id="trTeam" aria-label="Team" style="min-width:260px"></select></label>
+    <div class="seg" id="trMode"></div>
+    <button class="btn" id="trClear">Clear trade</button>
+  </div>
+  <div class="trgrid">
+    <div class="card" id="sideA"><h3>You give</h3><div class="srch"><input type="search" id="qGive" placeholder="Add a player" aria-label="Add player you give" autocomplete="off"><div class="sugg" id="sgGive"></div></div><div class="picks" id="pkGive"></div><div id="listGive"></div><div class="chips" id="rosterGive"></div></div>
+    <div class="card" id="sideB"><h3>You get</h3><div class="srch"><input type="search" id="qGet" placeholder="Add a player" aria-label="Add player you get" autocomplete="off"><div class="sugg" id="sgGet"></div></div><div class="picks" id="pkGet"></div><div id="listGet"></div></div>
+  </div>
+  <div class="card" id="trResult" style="margin-top:12px"></div>
+</div></section>
+</div>
+<div id="vkt" class="hide">
+<section><div class="wrap">
+  <h2>Model vs KeepTradeCut</h2>
+  <p class="note">KTC is the market: crowdsourced dynasty values from millions of keep/trade/cut votes (pulled Nov 26, 2026). The model rank uses your Dynasty formula with the lineup chosen below. Superflex or 2QB lineups use KTC's superflex values; 1QB lineups use KTC's 1QB values. <b>Gap</b> = KTC rank − model rank: green means the model is higher on him than the market, orange means the market is higher.</p>
+  <div class="controls"><label class="lu">Lineup<select id="ktFmt" aria-label="Lineup" style="min-width:260px"></select></label><div class="seg" id="ktPos"></div><input type="search" id="ktQ" placeholder="Player or team" aria-label="Search players"><button class="btn" id="ktMine" aria-pressed="false">Mine only</button></div>
+  <div class="scroll lab" style="max-height:72vh;overflow:auto"><table id="ktTbl"></table></div>
+</div></section>
+</div>
+<div id="vout" class="hide">
+<section><div class="wrap">
+  <h2>Major outliers</h2>
+  <p class="note">Players where the model and the KTC market disagree most, limited to players inside the top 200 by either one. The gap is measured on a log scale, so #5 vs #15 counts about as much as #50 vs #150. "Why" names the inputs pushing the model away from the market; open a player for his full breakdown. A gap is a question to look into, not an automatic trade: the market sees news the model doesn't (contracts, coaching changes, injury details), and the model sees usage the market under-weights.</p>
+  <div class="controls"><label class="lu">Lineup<select id="ouFmt" aria-label="Lineup" style="min-width:260px"></select></label><div class="seg" id="ouPos"></div><button class="btn" id="ouMine" aria-pressed="false">Mine only</button></div>
+  <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:14px">
+    <div class="card"><h3 style="color:#5fd38d">Model higher than market: buy-low targets</h3><div class="scroll"><table id="ouBuy"></table></div></div>
+    <div class="card"><h3 style="color:var(--acc)">Market higher than model: sell-high candidates</h3><div class="scroll"><table id="ouSell"></table></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Role check: model vs market</h3><p class="note">The market's price implies a role. These are players where the model's 2027 role projection disagrees with it. KTC position rank inside QB24 / RB30 / WR45 / TE15 (QB16 in 1QB) counts as "priced as a starter". If you know the situation better than either, set his role here and it flows through every tab.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:14px"><div><h3 style="font-size:16px">Market prices a starter, model sees a reduced role</h3><div class="scroll"><table id="rcA"></table></div></div><div><h3 style="font-size:16px">Model sees a starting role the market doesn't price</h3><div class="scroll"><table id="rcB"></table></div></div></div></div>
+</div></section>
+</div>
+<div id="vres" class="hide">
+<section><div class="wrap">
+  <h2>Research: what actually predicts fantasy points</h2>
+  <p class="note" id="resIntro"></p>
+  <div class="controls"><div class="seg" id="resPos"></div><button class="btn" id="resLess" aria-pressed="true">Lesser-used stats only</button></div>
+  <div class="card" style="margin-top:10px"><h3>Top hidden signals</h3><div id="resTop"></div></div>
+  <div class="card" style="margin-top:12px"><h3>Every stat, ranked by what it adds beyond PPG and age</h3><p class="note"><b>Sticky</b> = how well it repeats year to year (rank correlation, t → t+1). <b>Predicts</b> = rank correlation with next year's PPG on its own. <b>Edge</b> = partial rank correlation with next year's PPG after controlling for this year's PPG and age, which is the information PPG doesn't already have. <b>2 yrs</b> = same edge two seasons out. Age columns = edge within that age group (young ≤24, prime 25–27, vet 28+). Negative edge means the stat flags regression: high values now predict lower PPG than the player's current PPG suggests. Bold = statistically meaningful (|edge| > 2/√n). Samples: QB 150+ dropbacks, RB 60+ carries, WR 30+ / TE 25+ targets, 6+ games.</p><div class="scroll" style="max-height:60vh;overflow:auto"><table id="resTbl"></table></div></div>
+  <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:14px;margin-top:12px">
+    <div class="card"><h3>Aging: 27 seasons vs your 2015–20 study</h3><div id="resAge"></div></div>
+    <div class="card"><h3>Injuries: what happens the next season</h3><div id="resInj"></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>The trade model</h3><div id="resModel"></div></div>
+</div></section>
+</div>
+<div id="bdWrap" class="hide" role="dialog" aria-modal="true" aria-labelledby="bdName"><div id="bdBack"></div><aside id="bd"><button id="bdX" class="btn" aria-label="Close">Close</button><div id="bdBody"></div></aside></div>
+</main>
+<footer><div class="wrap">Sources: Sleeper (your rosters and Week 12 projections, read Nov 25, 2026); nflverse play-by-play, FTN charting, Next Gen Stats, PFR advanced stats, snap counts, schedules and lines; ffopportunity expected points. Stats run through Week <span id="lw"></span>.</div></footer>
+
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>v!=null&&!isNaN(v);
+const chip=v=>{if(!num(v))return'<span class="chip">–</span>';const t=Math.max(0,Math.min(1,(v-35)/60));return`<span class="chip" style="background:color-mix(in srgb,#ff7a1a ${Math.round(t*100)}%,#1b3354);color:${t>.55?'#1a0c02':'#eaf2fb'}">${Math.round(v)}</span>`};
+// fmt: n=1dp, n2=2dp, p=%, i=int, s=signed
+const fm=(v,f)=>{if(!num(v))return'–';if(f==='p')return(v*100).toFixed(0)+'%';if(f==='pp')return(+v).toFixed(0)+'%';if(f==='i')return Math.round(v);if(f==='n2')return(+v).toFixed(2);if(f==='s')return(v>0?'+':'')+(+v).toFixed(1);if(f==='sp')return(v>0?'+':'')+(v*100).toFixed(1)+'%';return(+v).toFixed(1)};
+
+/* columns: [key,label,format,lowerIsBetter] */
+const V={
+ WR:{Role:[['rte','Route%','p'],['ts','Tgt share','p'],['tprr','TPRR','p'],['frs','1st-read share','p'],['frt','1st-read % of tgts','p'],['ays','Air yd share','p'],['adot','aDOT'],['thirdg','3rd/4th tgt/g'],['scrp','Screen %','p']],
+     Efficiency:[['yprr','YPRR','n2'],['fdrr','1DRR','n2'],['sep','Separation'],['cush','Cushion'],['yacoe','YAC over exp'],['catchp','Catchable %','p'],['contp','Contested %','p'],['dropr','Drop rate','p',1],['created','Created rec','i']],
+     Scoring:[['rztg','RZ tgt/g'],['rzts','RZ tgt share','p'],['ezg','End-zone tgt/g'],['deepg','Deep tgt/g'],['td','TD','i'],['xtd','xTD'],['tdl','TD luck','s']],
+     Luck:[['xfpg','xFP/g'],['fpg','FP/g'],['fpoe','FP−xFP/g','s'],['x4','L4 xFP/g'],['tdl','TD luck','s'],['po','PO SOS','n',1],['cold','❄ games','i',1],['sch','Wk 15–17']],
+     Totals:[['g','G','i'],['routes','Routes','i'],['tg','Tgt','i'],['rc','Rec','i'],['ry','Yds','i'],['rt','TD','i'],['yac','YAC','i']]},
+ RB:{Role:[['snap','Snap%','p'],['opp','Opp share','p'],['hvt','HVT/g'],['tgt','Tgt/g'],['tprr','TPRR','p'],['rzcs','RZ carry share','p'],['i10g','Inside-10 car/g'],['i10s','Inside-10 share','p']],
+     Efficiency:[['ryoe','RYOE/att (model)'],['nryoe','RYOE/att (NGS)'],['ybc','YBC/att'],['yaca','YAC/att'],['btt','Broken tkl/touch','n2'],['explo','10+ yd run %','p'],['box8','8+ box %','pp',1],['ttlos','Time to LOS','n2'],['yprr','YPRR','n2']],
+     Scoring:[['rzcg','RZ car/g'],['i10g','Inside-10/g'],['ezg','End-zone tgt/g'],['td','TD','i'],['xtd','xTD'],['tdl','TD luck','s']],
+     Luck:[['xfpg','xFP/g'],['fpg','FP/g'],['fpoe','FP−xFP/g','s'],['x4','L4 xFP/g'],['tdl','TD luck','s'],['po','PO SOS','n',1],['cold','❄ games','i',1],['sch','Wk 15–17']],
+     Totals:[['g','G','i'],['ca','Car','i'],['ruy','Rush yd','i'],['rut','Rush TD','i'],['tg','Tgt','i'],['rc','Rec','i'],['ry','Rec yd','i'],['rt','Rec TD','i']]},
+ QB:{Role:[['attg','Att/g'],['rushg','Rush yd/g'],['desg','Designed runs/g'],['scrg','Scrambles/g'],['qrzg','RZ designed runs/g'],['deepp','Deep att %','p'],['pa','Play-action %','p']],
+     Efficiency:[['epadb','EPA/dropback','n2'],['cpoe','CPOE'],['ttt','Time to throw','n2'],['aggr','Aggressive %','pp'],['iay','Intended air yds'],['press','Pressure %','p',1],['bad','Bad throw %','p',1],['sackr','Sack rate','p',1]],
+     Scoring:[['qrzg','RZ designed runs/g'],['td','TD','i'],['xtd','xTD'],['tdl','TD luck','s']],
+     Luck:[['xfpg','xFP/g'],['fpg','FP/g'],['fpoe','FP−xFP/g','s'],['x4','L4 xFP/g'],['tdl','TD luck','s'],['po','PO SOS','n',1],['cold','❄ games','i',1],['sch','Wk 15–17']],
+     Totals:[['g','G','i'],['cm','Cmp','i'],['patt','Att','i'],['py','Pass yd','i'],['pt','Pass TD','i'],['pi','INT','i'],['ca','Car','i'],['ruy','Rush yd','i'],['rut','Rush TD','i']]}};
+V.TE=JSON.parse(JSON.stringify(V.WR));
+V.FLEX={Role:[['snap','Snap%','p'],['ts','Tgt share','p'],['tgt','Tgt/g'],['tprr','TPRR','p'],['frs','1st-read share','p'],['hvt','HVT/g'],['opp','Opp share','p'],['rzts','RZ tgt share','p'],['rzcs','RZ carry share','p']],
+ Efficiency:[['yprr','YPRR','n2'],['fdrr','1DRR','n2'],['yacoe','YAC over exp'],['btt','Broken tkl/touch','n2'],['explo','10+ yd run %','p'],['fpoe','FP−xFP/g','s']],
+ Scoring:[['ezg','End-zone tgt/g'],['rztg','RZ tgt/g'],['rzcg','RZ car/g'],['i10g','Inside-10/g'],['td','TD','i'],['xtd','xTD'],['tdl','TD luck','s']],
+ Luck:V.WR.Luck,Totals:[['g','G','i'],['tg','Tgt','i'],['rc','Rec','i'],['ry','Rec yd','i'],['rt','Rec TD','i'],['ca','Car','i'],['ruy','Rush yd','i'],['rut','Rush TD','i']]};
+const LAB={xfp_g:'xFP/g',rush_yds_g:'Rush yd/g',des_g:'Designed runs/g',qrz_g:'RZ designed runs/g',epa_db:'EPA/dropback',cpoe:'CPOE',att_g:'Att/g',deep_pct:'Deep att %',fpoe_g:'FP over exp',hvt_g:'HVT/g',opp_share:'Opp share',tgt_g:'Tgt/g',rzc_share:'RZ carry share',snap_pct:'Snap %',ryoe_att:'RYOE/att',bt_touch:'Broken tkl/touch',explo_pct:'10+ yd run %',tprr:'TPRR',fr_share:'1st-read share',yprr:'YPRR',ays:'Air yd share',route_pct:'Route %',fdrr:'1DRR',ez_g:'End-zone tgt/g',tshare:'Tgt share'};
+const KEY=[
+['Formula',[
+ ['Score','0–100. Weighted percentile rank within his position across the formula stats (see Formula weights). 50 = median qualified player.'],
+ ['Stretch','75% Score + 25% playoff schedule (Weeks 15–17). Use it for redraft decisions.'],
+ ['Dyn value','Core × Window × (1 + Prospect adj) × (1 + Trend adj). Use it for dynasty.'],
+ ['Proj 2027 / 2028 / 2029','Forward model: expected PPR points per 17 games in that season, injury and attrition adjusted (missed games and retirements count as zero). Trained on 2014–2025 player-seasons.'],
+ ['Proj PPG over repl','Projected PPG minus the projected replacement starter at his position for your format, averaged over 2027–29 (later years discounted 15%).'],
+ ['Proj score','Proj PPG over repl scaled so the 98th-percentile player = 100.'],
+ ['QB value multiplier','Scales every QB\'s dynasty value (default 0.90). Lower it if QBs still rank too high for your leagues; 1.00 = pure points over replacement.'],
+ 
+ ['Projection weight','How much of Dyn value comes from the forward model vs the current-usage × age-window method.'],
+ ['Talent','The position-percentile Moneyball score (usage and efficiency) used inside the dynasty formula.'],
+ ['PPG over repl','Production PPG (60% xFP/g + 40% FP/g, +0.5 per catch for TEs with TE premium) minus the replacement starter at his position for the chosen format. Makes QBs, RBs, WRs and TEs comparable.'],
+ ['VOR score','Raw PPG over replacement scaled so the 98th-percentile player across all positions = 100. Keeps the real gaps, so elite QBs jump in superflex and 2QB.'],
+ ['Core','Talent and VOR score blended by the Talent vs production slider.'],
+ ['Window ×','From your aging study: expected % of peak production at each age over the next N seasons (discounted 15%/season), with the decline penalty, raised to the age-weight power. 1.00 = at peak with no decline risk.'],
+ ['Yrs to decline','His position\'s average regression age from your study (first season under 70% of peak) minus his age on 9/1/27. Negative = already past it.'],
+ ['Decline odds by 2029','Estimated chance he has regressed (under 70% of peak) by his 2029 season, from his position\'s regression-age average and spread in your study.'],
+ ['Trend adj','Last-4-week xFP/g vs season xFP/g, capped at ±25% change, scaled by the trend weight. Catches role growth or loss early.'],
+ ['Prospect adj','Small bonus or penalty for draft capital (overall pick) and years past high school at the draft. About +9% to −5% at the default weights, adjustable in the Dynasty formula panel.'],
+ ['Age ×','Age multiplier at his age on Sept 1, 2027. RB: 1.10 at ≤24, 0.78 at 27, 0.50 at 29+. WR: 1.10 at ≤25, 0.80 at 29, 0.55 at 31+. TE: 1.05 at ≤27, 0.70 at 31+. QB: 1.05 at ≤30, 0.70 at 35+.']]],
+['Bio',[
+ ['Class','NFL draft year (rookie season for undrafted players).'],
+ ['Rd / Pick','NFL draft round and overall pick. UDFA = undrafted.'],
+ ['Yrs HS','Seasons between high-school graduation and the NFL draft (graduation estimated from birth date). 3 = left college as early as allowed. Early declares hit at a much higher rate.'],
+ ['Yrs HS now','Seasons since high-school graduation as of 2026.'],
+ ['Age 9/27','Age on Sept 1, 2027.']]],
+['Volume and luck',[
+ ['xFP/g','Expected PPR fantasy points per game: what an average player would score with his exact touches (field position, depth of target, down). Pure opportunity, and the stickiest predictor.'],
+ ['FP/g','Actual PPR fantasy points per game.'],
+ ['FP−xFP/g','Points above or below expectation per game. Efficiency, and it tends to regress.'],
+ ['L4 xFP/g','xFP per game over the last 4 weeks. Shows role changes before the season totals do.'],
+ ['TD / xTD','Actual touchdowns / expected touchdowns based on where his touches happened.'],
+ ['TD luck','TD − xTD. Big positive = scoring above his usage (sell). Big negative = due for more (buy).'],
+ ['PO SOS','Average rank of his Weeks 15–17 opponents in PPR points allowed to his position. 1 = softest, 32 = toughest.'],
+ ['❄ games','Weeks 15–17 games at cold outdoor stadiums.'],
+ ['G','Games played.']]],
+['Receiving role (WR / TE / RB)',[
+ ['Routes','Estimated routes run: snaps × his team\'s dropback rate in each game. True route counts aren\'t free.'],
+ ['Route%','Estimated routes ÷ team dropbacks. How often he\'s running a route when the QB drops back. The gate for WR/TE value.'],
+ ['Tgt share','Share of team targets.'],
+ ['TPRR','Targets per route run. How often he earns the ball when he\'s out there. One of the most stable talent stats.'],
+ ['1st-read share','His share of the team\'s first-read targets (passes thrown to the QB\'s first read, FTN charting). Shows who the offense is designed for.'],
+ ['1st-read % of tgts','Share of his own targets that came as the first read.'],
+ ['Air yd share','Share of team air yards on targets (aDOT × volume). Sticky, and drives yardage.'],
+ ['aDOT','Average depth of target in yards downfield.'],
+ ['3rd/4th tgt/g','Targets per game on third and fourth down. The QB trusts him when the play has to work.'],
+ ['Screen %','Share of his targets that were screens. High = schemed touches, low aDOT.']]],
+['Receiving efficiency',[
+ ['YPRR','Receiving yards per route run. 2.00+ is WR1 territory.'],
+ ['1DRR','First downs per route run. Strips out garbage-time yards.'],
+ ['Separation','Average yards between him and the nearest defender when the ball arrives (Next Gen Stats).'],
+ ['Cushion','Average yards between him and the nearest defender at the snap (Next Gen Stats). Low = pressed.'],
+ ['YAC over exp','Yards after catch above what tracking data expected, per catch (Next Gen Stats).'],
+ ['Catchable %','Share of his targets charted as catchable (FTN). Low = the QB is missing him.'],
+ ['Contested %','Share of his targets that were contested at the catch point.'],
+ ['Drop rate','Drops ÷ catchable targets. Lower is better.'],
+ ['Created rec','Catches made on uncatchable or contested balls (FTN). Highlight-reel talent.']]],
+['Scoring area',[
+ ['RZ tgt/g','Targets inside the opponent\'s 20 per game.'],
+ ['RZ tgt share','Share of team red-zone targets.'],
+ ['End-zone tgt/g','Targets thrown into the end zone per game. The single best receiving TD predictor.'],
+ ['Deep tgt/g','Targets 20+ air yards downfield per game.'],
+ ['RZ car/g','Carries inside the 20 per game.'],
+ ['Inside-10 car/g / share','Carries inside the 10 per game, and his share of team carries there.'],
+ ['RZ carry share','His share of team carries inside the 20.']]],
+['Running back',[
+ ['Snap%','Share of team offensive snaps.'],
+ ['Opp share','(His carries + targets) ÷ team carries + targets.'],
+ ['HVT/g','High-value touches per game: targets + carries inside the 10. Both are worth far more than a normal carry.'],
+ ['Tgt/g','Targets per game. Receiving work matters most for RB fantasy points.'],
+ ['RYOE/att (model)','Rush yards over expected per carry, from the ffopportunity model.'],
+ ['RYOE/att (NGS)','Rush yards over expected per carry from tracking data: blockers, defenders and speed at handoff (qualified backs only).'],
+ ['YBC/att','Yards before contact per carry. Mostly blocking and scheme.'],
+ ['YAC/att','Yards after contact per carry. Mostly the back himself.'],
+ ['Broken tkl/touch','Broken tackles per touch (PFR).'],
+ ['10+ yd run %','Share of carries that went for 10+ yards. Explosiveness, which drives ceiling weeks.'],
+ ['8+ box %','Share of carries against 8+ defenders in the box. Lower is better.'],
+ ['Time to LOS','Seconds from handoff to the line of scrimmage (NGS). Low = decisive, one-cut runner.']]],
+['Quarterback',[
+ ['Att/g','Pass attempts per game.'],
+ ['Rush yd/g','Rushing yards per game. 20+ is the fantasy target.'],
+ ['Designed runs/g','Called QB runs per game, excluding scrambles. More stable than scrambles.'],
+ ['Scrambles/g','Scrambles per game.'],
+ ['RZ designed runs/g','Called QB runs inside the 20 per game. Rushing TD equity.'],
+ ['Deep att %','Share of attempts 20+ air yards downfield.'],
+ ['Play-action %','Share of dropbacks with play action.'],
+ ['EPA/dropback','Expected points added per dropback, sacks and scrambles included. The best single efficiency number.'],
+ ['CPOE','Completion % over expected, given throw difficulty.'],
+ ['Time to throw','Seconds from snap to throw (NGS).'],
+ ['Aggressive %','Share of throws into tight windows (defender within 1 yard; NGS).'],
+ ['Intended air yds','Average air yards per attempt (NGS).'],
+ ['Pressure %','Share of dropbacks under pressure (PFR). Lower is better.'],
+ ['Bad throw %','Share of dropbacks with a poorly thrown ball (PFR). Lower is better.'],
+ ['Sack rate','Sacks ÷ dropbacks. Lower is better.']]],
+['Team environment',[
+ ['Lineup / FLEX','Replacement level comes from your lineup: dedicated slots × teams are filled first, then each FLEX (RB/WR/TE) and Superflex slot goes to the best remaining player at any eligible position. Starters are then extended by typical bench demand (backup QBs: 0.7 per team in superflex/2QB, 0.3 in 1QB; 1 RB and 1 WR per team; 0.4 TE per team), and replacement = the average of the next 3 players at each position after that.'],
+ ['PROE','Pass rate over expected in neutral situations (downs 1–3, win probability 20–80%, quarters 1–3). Positive = pass-first by choice.'],
+ ['Neutral pass %','Raw pass rate in those same neutral situations.'],
+ ['Plays/g','Offensive plays (pass + run) per game. Pace.'],
+ ['RZ trips/g','Drives per game that reach the opponent\'s 20.'],
+ ['Off EPA/play','Offensive expected points added per play.'],
+ ['Implied total','Points Vegas expects the team to score, from the spread and over/under.']]]];
+const DEF={};for(const g of KEY)for(const[k,v]of g[1])DEF[k]=v;DEF['Rd']=DEF['Pick']=DEF['Rd / Pick'];DEF['Inside-10 car/g']=DEF['Inside-10/g']=DEF['Inside-10 share']=DEF['Inside-10 car/g / share'];DEF['TD']=DEF['xTD']=DEF['TD / xTD'];DEF['Dyn value']=DEF['Dyn value'];DEF['Wk 15–17']='His team\'s Weeks 15–17 opponents (❄ = cold outdoor).';DEF['Pos']='Position';DEF['Tm']=DEF['Team']='NFL team';
+const BIO=[['dy','Class','i'],['rd','Rd','rd'],['pk','Pick','i'],['yphs_d','Yrs HS','i']];
+
+let D,W,W0,byId;
+const S={A:{pos:'WR',view:'Role',q:'',cls:'',rd:'',hs:'',grp:true,mine:false,sk:'sc',sd:-1},B:{pos:'ALL',view:'Dynasty',q:'',cls:'',rd:'',hs:'',grp:true,mine:false,sk:'dv',sd:-1}};
+const clsOf=p=>p.dy==null?'Unknown':p.dy<=2016?'2016 & earlier':String(p.dy);
+const poPct=p=>p.po==null?50:(1-(p.po-1)/31)*100;
+const DP0={vm:'trade',disc:85,pk:4,aw:75,qbm:90,dc:6,hs:3,fmt:'10|1|2|2|1|2|1',tep:false,tal:50,hor:4,tr:5,ak:15,dw:40,pw:70};let DP={...DP0};try{const x=JSON.parse(localStorage.getItem('mbDP11')||'null');if(x)DP={...DP0,...x}}catch(e){}
+const dcz=p=>{const k=p.pk;if(k==null)return p.rd==null?-.5:0;return k<=10?1:k<=32?.67:k<=64?.33:k<=100?0:k<=200?-.33:-.5};
+const hsz=p=>{const y=p.yphs_d;return y==null?0:y<=3?1:y===4?0:-.67};
+const AM=(pos,a)=>{if(!num(a))return 1;if(pos==='RB')return a<=24?1.1:a<=25?1:a<=26?.9:a<=27?.78:a<=28?.65:.5;if(pos==='WR')return a<=25?1.1:a<=27?1:a<=28?.9:a<=29?.8:a<=30?.7:.55;if(pos==='QB')return a<=30?1.05:a<=34?.95:.7;if(pos==='TE')return a<=27?1.05:a<=30?.95:.7;return 1};
+const Phi=z=>1/(1+Math.exp(-1.702*z));
+const curveAt=(pos,a)=>{const c=D.aging[pos].curve;const x=Math.max(0,Math.min(19,a-21));const i=Math.floor(x),f=x-i;return c[i]+(c[Math.min(19,i+1)]-c[i])*f};
+const decP=(pos,a)=>{const g=D.aging[pos];return Phi((a-g.dec_age)/g.dec_sd)};
+const fAge=(pos,a)=>curveAt(pos,a)*(1-DP.dw/100*decP(pos,a));
+const PRESET={'10-team 1QB':'10|1|2|2|1|2|0','10-team Superflex':'10|1|2|2|1|2|1','10-team 2QB':'10|2|2|3|1|2|0','12-team 1QB':'12|1|2|3|1|1|0','12-team Superflex':'12|1|2|2|1|2|1'};
+const LGLU={'1350914505311281152':'16|1|2|2|1|1|0','1389736379293900800':'10|1|2|2|1|2|1','1385159688080883712':'12|1|2|2|1|2|0','1388539750570291200':'10|1|2|2|1|2|0','1403226017350356992':'6|1|2|2|1|2|1','1398206166307246080':'18|1|2|2|1|2|1','1313268637158633472':'10|2|2|3|1|2|0','1389331009794744320':'10|1|2|2|1|2|1','1357944059481579520':'10|2|2|3|1|2|0','1382492098510462976':'10|2|2|2|1|3|0'};
+const parseLU=s=>{const[T,QB,RB,WR,TE,FX,SF]=String(s).split('|').map(Number);return{T,QB,RB,WR,TE,FX,SF}};
+function alloc(vals,lu){const L=parseLU(lu);const idx={QB:L.QB*L.T,RB:L.RB*L.T,WR:L.WR*L.T,TE:L.TE*L.T};const v=p=>vals[p][idx[p]]??-99;
+ for(let i=0;i<L.FX*L.T;i++){let b='RB';for(const p of['WR','TE'])if(v(p)>v(b))b=p;idx[b]++}
+ for(let i=0;i<L.SF*L.T;i++){let b='QB';for(const p of['RB','WR','TE'])if(v(p)>v(b))b=p;idx[b]++}
+ const sfq=(L.SF>0||L.QB>1);const bench={QB:Math.round(L.T*(sfq?.7:.3)),RB:Math.round(L.T*1),WR:Math.round(L.T*1),TE:Math.round(L.T*.4)};for(const p in idx)idx[p]+=bench[p];
+ const repl={};for(const p in idx){const a=vals[p];const k=Math.min(a.length-1,idx[p]);repl[p]=(a.slice(k,k+3).reduce((t,x)=>t+x,0)/Math.max(1,a.slice(k,k+3).length))||0}return{repl,idx}}
+const tepB=(p,v,tep)=>tep&&p.pos==='TE'?.5*(p.g&&p.rc?(p.rc/p.g)*(v/Math.max(p.fpg||v||1,1)):v*.3):0;
+const ppgOf=(p,tep)=>{const base=num(p.xfpg)?.6*p.xfpg+.4*(p.fpg||0):(p.r1||0);return base+tepB(p,base,tep)};
+const VC={};const PC={};const VCr=()=>{for(const k in VC)delete VC[k];for(const k in PC)delete PC[k]};
+const priorOf=(p,h)=>p['rq'+h];
+let OV={};try{OV=JSON.parse(localStorage.getItem('mbRole1')||'{}')||{}}catch(e){OV={}}
+const RPRE={starter:{QB:.95,RB:.65,WR:.85,TE:.8},committee:{QB:.5,RB:.45,WR:.6,TE:.55},backup:{QB:.05,RB:.25,WR:.35,TE:.3}};
+const MEDR={};function medRate(pos,h){const k=pos+h;if(MEDR[k]!=null)return MEDR[k];const a=D.players.filter(p=>p.pos===pos&&num(p['rr'+h])&&(p['rs'+h]||0)>=.6).map(p=>p['rr'+h]).sort((x,y)=>x-y);return MEDR[k]=a.length?a[a.length>>1]:10}
+const ovOf=(p,h)=>{const o=OV[p.id];return o&&num(o[h])?o[h]:null};
+const hasOV=p=>!!OV[p.id]&&Object.values(OV[p.id]).some(num);
+const ovMark=p=>hasOV(p)?' <span title="Role set by you" style="color:var(--sky);font-weight:700">✎</span>':'';
+const rateOf=(p,h)=>{const o=ovOf(p,h);if(o!=null){const r=num(p['rr'+h])?p['rr'+h]:medRate(p.pos,h);return r*o}const m=p['rm'+h];return num(m)?m:(num(p['rq'+h])?p['rq'+h]:null)};
+function setOV(id,vals){if(vals==null)delete OV[id];else OV[id]=vals;try{localStorage.setItem('mbRole1',JSON.stringify(OV))}catch(e){}window.dispatchEvent(new Event('mbov'))}
+const effOf=(p,h)=>rateOf(p,h);
+const projOf=(p,h,tep)=>{const v=effOf(p,h);if(!num(v))return null;return v+tepB(p,v,tep)};
+function projTable(fmt,tep){const key=fmt+tep+DP.vm+DP.disc;if(PC[key])return PC[key];const repl={};for(const h of[1,2,3,4]){const vals={};for(const pos of['QB','RB','WR','TE'])vals[pos]=D.players.filter(p=>p.pos===pos).map(p=>projOf(p,h,tep)).filter(num).sort((x,y)=>y-x);repl[h]=alloc(vals,fmt).repl}
+ const vs=D.players.map(p=>pvor(p,repl,tep)).filter(num).sort((x,y)=>x-y);return PC[key]={repl,top:vs[Math.floor(vs.length*.98)]||1}}
+const SPX=0;const sp=x=>1.5*Math.log1p(Math.exp(x/1.5));
+function pvor(p,repl,tep){const HH=DP.vm==='trade'?[1,2,3,4]:[1,2,3],k0=DP.vm==='trade'?DP.disc/100:.85;let s=0,w=0;for(const h of HH){const v=projOf(p,h,tep);if(!num(v))return null;const k=k0**(h-1);s+=k*sp(v-repl[h][p.pos]);w+=k}return s/w}
+function vorTable(fmt,tep){const key=fmt+tep;if(VC[key])return VC[key];const vals={};for(const pos of['QB','RB','WR','TE'])vals[pos]=D.players.filter(p=>p.pos===pos).map(p=>ppgOf(p,tep)).sort((x,y)=>y-x);const A=alloc(vals,fmt);const repl=A.repl;
+ const vors=D.players.map(p=>ppgOf(p,tep)-repl[p.pos]).sort((x,y)=>x-y);const top=vors[Math.floor(vors.length*.98)]||1;return VC[key]={repl,vors,top,idx:A.idx}}
+function dynCalc(p,fmt=DP.fmt,tep=DP.tep){const T=vorTable(fmt,tep);const vor=ppgOf(p,tep)-T.repl[p.pos];const vp=Math.max(-25,vor/T.top*100);
+ const hasT=num(p.sc);const core=hasT?DP.tal/100*p.sc+(1-DP.tal/100)*vp:vp;let ws=0,wm=0;const a0=num(p.age)?p.age:26;for(let t=0;t<DP.hor;t++){const w=.85**t;ws+=w;wm+=w*fAge(p.pos,a0+t)}const win=(wm/ws)**(DP.ak/10);const g=D.aging[p.pos];const ytd=g.dec_age-a0;const pdec=decP(p.pos,a0+2);
+ const padj=DP.dc/100*dcz(p)+DP.hs/100*hsz(p);const tr=num(p.x4)&&num(p.xfpg)?Math.max(-1,Math.min(1,(p.x4-p.xfpg)/Math.max(p.xfpg,5)/.25)):0;const tadj=DP.tr/100*tr;
+ const PT=projTable(fmt,tep);const pv=pvor(p,PT.repl,tep);const ps=num(pv)?Math.max(-25,pv/PT.top*100):null;const mw=num(ps)?(hasT?DP.pw/100:1):0;const blend=mw*ps+(1-mw)*core*win;
+ const qm=p.pos==='QB'?DP.qbm/100:1;const dvC=blend*(1+padj)*(1+tadj)*qm,dvT=num(ps)?Math.max(0,ps)*qm:0;return{vor,vp,core,win,padj,tadj,ytd,pdec,pv,ps,mw,qm,blend,hasT,dvC,dvT,dv:DP.vm==='trade'?dvT:dvC}}
+const fmtOf=L=>LGLU[L.id]||'10|1|2|2|1|2|1';const tepOf=L=>/TEP/.test(L.fmt);
+function rescore(){VCr();for(const p of D.players){const w=W[p.pos];const has=num(p['p_xfp_g']);let t=0,s=0;if(has)for(const k in w){t+=w[k];s+=w[k]*(p['p_'+k]??0)}p.sc=has&&t?s/t:null;p.st=num(p.sc)?p.sc*.75+poPct(p)*.25:null;const c=dynCalc(p);p.vor=c.vor;p.vp=c.vp;p.core=c.core;p.win=c.win;p.padj=c.padj;p.tadj=c.tadj;p.ytd=c.ytd;p.pdec=c.pdec;p.pv=c.pv;p.ps=c.ps;p.dv=c.dv;p.pp1=rateOf(p,1);p.pp2=rateOf(p,2);p.pp3=rateOf(p,3)}}
+/* display percentiles per position per key */
+const PCT={};
+function pctOf(pos,k,v,low){if(!num(v))return null;const key=pos+'|'+k;if(!PCT[key])PCT[key]=D.players.filter(p=>p.pos===pos&&num(p[k])).map(p=>+p[k]).sort((a,b)=>a-b);const a=PCT[key];if(a.length<5)return null;let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<v)lo=m+1;else hi=m}const q=lo/(a.length-1);return low?1-q:q}
+const heat=q=>q==null?'':`background:color-mix(in srgb,#4fb3e8 ${Math.round(q*q*85)}%,transparent);${q>.75?'color:#04121f;font-weight:600':''}`;
+const sched=t=>(D.sched[t]||[]).filter(r=>r.wk>=15).map(r=>r.opp==='BYE'?'BYE':r.opp+(r.cold?'❄':'')).join(' ');
+
+function pass(p,s){if(s.cls&&clsOf(p)!==s.cls)return false;if(s.rd){if(s.rd==='U'){if(p.rd!=null)return false}else if(String(p.rd)!==s.rd)return false}if(s.hs){const y=p.yphs_d;if(s.hs==='5'?!(y>=5):String(y)!==s.hs)return false}if(s.mine&&!p.mine.length)return false;if(s.q&&!((p.full||p.n)+' '+p.tm+' '+(p.col||'')).toLowerCase().includes(s.q))return false;return true}
+function colsFor(id){const s=S[id];if(id==='A')return[...BIO,['sc','Score','chip'],['st','Stretch','chip'],...V[s.pos][s.view]];
+ if(s.view==='Dynasty')return[['pos','Pos','t'],['tm','Tm','t'],['age','Age 9/27','n'],...BIO,['pp1','Proj 2027 PPG'],['pp2','Proj 2028 PPG'],['pp3','Proj 2029 PPG'],['pv','Proj PPG over repl','s'],['ps','Proj score','i'],['sc','Talent','chip'],['vor','PPG over repl','s'],['vp','VOR score','i'],['core','Core','i'],['ytd','Yrs to decline','s'],['pdec','Decline odds by 2029','p'],['win','Window ×','n2'],['padj','Prospect adj','sp'],['tadj','Trend adj','sp'],['dv','Dyn value','chip'],['xfpg','xFP/g'],['x4','L4 xFP/g'],['tprr','TPRR','p'],['frs','1st-read share','p'],['hvt','HVT/g']];
+ const pp=s.pos==='ALL'?'FLEX':s.pos;return[['pos','Pos','t'],['age','Age 9/27','n'],...BIO,['dv','Dyn value','chip'],...V[pp][s.view]]}
+function cellHTML(p,c){const[k,,f,low]=c;const v=k==='sch'?sched(p.tm):p[k];if(f==='chip')return`<td class="r">${chip(v)}</td>`;if(f==='t'||k==='sch')return`<td>${esc(v)}</td>`;if(f==='rd')return`<td class="r">${v==null?'UDFA':v}</td>`;const sh=['dy','pk','yphs_d','yphs','g','age','padj','tadj','win','core','vp','ytd','pdec','ps'].includes(k)?'':heat(pctOf(p.pos,k,v,low));return`<td class="r" style="${sh}">${fm(v,f)}</td>`}
+function tableHTML(P,cols,id){const s=S[id];const ar=k=>s.sk===k?(s.sd<0?' ▾':' ▴'):'';return`<div class="scroll" style="max-height:640px"><table class="lab"><thead><tr><th class="r">#</th><th class="pl s" data-k="n">Player${ar('n')}</th>${cols.map(c=>`<th class="s ${c[2]==='t'||c[0]==='sch'?'':'r'}" data-k="${c[0]}" title="${esc(DEF[c[1]]||DEF[c[1].replace(/ \(.*\)/,'')]||'')}">${esc(c[1])}${ar(c[0])}</th>`).join('')}</tr></thead><tbody>${P.map((p,i)=>`<tr><td class="r">${i+1}</td><td class="pl">${p.mine.length?`<span class="mine" title="${esc(p.mine.join(', '))}">● </span>`:''}<button class="nm" data-bd="${esc(p.id)}">${esc(p.full||p.n)}</button> <span class="pos">${esc(p.pos)} · ${esc(p.tm)}</span><div class="pos">${esc(p.col||'')}</div></td>${cols.map(c=>cellHTML(p,c)).join('')}</tr>`).join('')}</tbody></table></div>`}
+function renderLab(id){const s=S[id];const cols=colsFor(id);let P=D.players.filter(p=>(id==='B'||num(p.sc))&&(s.pos==='ALL'||p.pos===s.pos||(s.pos==='FLEX'&&p.pos!=='QB'))&&pass(p,s));
+ const sk=s.sk;P.sort((a,b)=>{const x=sk==='n'?(a.full||a.n):sk==='sch'?sched(a.tm):a[sk],y=sk==='n'?(b.full||b.n):sk==='sch'?sched(b.tm):b[sk];if(typeof x==='string'||typeof y==='string')return s.sd*String(x??'').localeCompare(String(y??''));return s.sd*((num(x)?x:-1e9)-(num(y)?y:-1e9))});
+ const el=document.getElementById('lab'+id);if(!P.length){el.innerHTML='<p class="note">No players match.</p>';return}
+ if(!s.grp)el.innerHTML=tableHTML(P,cols,id);else{const g=new Map();for(const p of P){const k=clsOf(p);if(!g.has(k))g.set(k,[]);g.get(k).push(p)}el.innerHTML=[...g.keys()].sort((a,b)=>b.localeCompare(a)).map((k,i)=>{const a=g.get(k);const avg=a.reduce((t,p)=>t+(id==='A'?p.sc:p.dv),0)/a.length;return`<details class="grp" ${i<2?'open':''}><summary><span class="big">${esc(k)}</span><span class="note">${a.length} players · avg ${id==='A'?'score':'dyn value'} ${avg.toFixed(1)} · ${a.filter(p=>p.rd===1).length} 1st-rounders · median yrs HS ${med(a.map(p=>p.yphs_d))} · ${a.filter(p=>p.mine.length).length} yours</span></summary>${tableHTML(a,cols,id)}</details>`}).join('')}
+ el.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>showBD(b.dataset.bd,id==='B'?null:null));el.querySelectorAll('th.s').forEach(th=>th.onclick=()=>{const k=th.dataset.k;const low=(cols.find(c=>c[0]===k)||[])[3];s.sd=s.sk===k?-s.sd:(['n','pos','tm','rd','pk','yphs_d','yphs','age','sch'].includes(k)||low?1:-1);s.sk=k;renderLab(id)})}
+const med=a=>{a=a.filter(num).sort((x,y)=>x-y);return a.length?a[a.length>>1]:'–'};
+function segs(el,opts,cur,cb){el.innerHTML=opts.map(o=>`<button aria-pressed="${o===cur}" data-o="${o}">${o==='ALL'?'All':o}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.o)})}
+function wire(id){const s=S[id];const ks=[...new Set(D.players.map(clsOf))].sort((a,b)=>b.localeCompare(a));
+ document.getElementById('cls'+id).innerHTML='<option value="">All draft classes</option>'+ks.map(k=>`<option>${esc(k)}</option>`).join('');
+ document.getElementById('rd'+id).innerHTML='<option value="">All rounds</option>'+[1,2,3,4,5,6,7].map(r=>`<option value="${r}">Round ${r}</option>`).join('')+'<option value="U">Undrafted</option>';
+ document.getElementById('hs'+id).innerHTML='<option value="">Any yrs past HS</option><option value="3">3 yrs (early declare)</option><option value="4">4 yrs</option><option value="5">5+ yrs</option>';
+ for(const[k,el]of[['cls','cls'],['rd','rd'],['hs','hs']])document.getElementById(el+id).onchange=e=>{s[k]=e.target.value;renderLab(id)};
+ document.getElementById('q'+id).oninput=e=>{s.q=e.target.value.toLowerCase();renderLab(id)};
+ document.getElementById('grp'+id).onclick=e=>{s.grp=!s.grp;e.target.setAttribute('aria-pressed',s.grp);renderLab(id)};
+ document.getElementById('mine'+id).onclick=e=>{s.mine=!s.mine;e.target.setAttribute('aria-pressed',s.mine);renderLab(id)};
+ segs(document.getElementById('pos'+id),id==='A'?['QB','RB','WR','TE','FLEX']:['ALL','QB','RB','WR','TE','FLEX'],s.pos,o=>{s.pos=o;if(id==='A'){if(o==='FLEX'&&s.sk==='sc')s.sk='st';renderW()}if(id==='B'&&o==='ALL'&&s.view!=='Dynasty'){s.view='Dynasty';segs(document.getElementById('viewB'),['Dynasty','Role','Efficiency','Scoring','Totals'],'Dynasty',v=>{s.view=v;renderLab('B')})}renderLab(id)});
+ segs(document.getElementById('view'+id),id==='A'?['Role','Efficiency','Scoring','Luck','Totals']:['Dynasty','Role','Efficiency','Scoring','Totals'],s.view,o=>{s.view=o;if(id==='B'&&o!=='Dynasty'&&s.pos==='ALL'){s.pos='FLEX';segs(document.getElementById('posB'),['ALL','QB','RB','WR','TE','FLEX'],'FLEX',x=>{s.pos=x;renderLab('B')})}renderLab(id)})}
+function renderW(){const pos=S.A.pos;if(pos==='FLEX'){document.getElementById('wts').innerHTML='<p class="note">FLEX ranks RBs, WRs and TEs together. Each player keeps his own position\'s score; pick QB, RB, WR or TE above to edit that position\'s weights.</p>';return}const w=W[pos];document.getElementById('wts').innerHTML=Object.keys(w).map(k=>`<label>${esc(LAB[k]||k)}<b>${Math.round(w[k]*100)}</b><input type="range" min="0" max="50" value="${Math.round(w[k]*100)}" data-k="${k}" aria-label="${esc(LAB[k]||k)} weight"></label>`).join('');
+ document.querySelectorAll('#wts input').forEach(i=>i.oninput=e=>{W[pos][e.target.dataset.k]=e.target.value/100;e.target.previousElementSibling.textContent=e.target.value;try{localStorage.setItem('mbW2',JSON.stringify(W))}catch(x){}rescore();renderAll()})}
+
+/* leagues */
+const SWAPS=[['Fam-tasy Football','Emmett Johnson','Jadarian Price',18.52,6.41,'Thu 8:20 PM'],['POSSY PPR 2026','Brock Bowers (Q)','Evan Engram',14.97,5.01,'Sun 8:20 / Fri 3:00'],['Freedom 35','Matthew Golden','Kyle Monangai',15.28,6.98,'Wed 8:00 PM'],['POSSY PPR 2026','Rome Odunze','Josh Downs',12.76,6.48,'Thu 1:00 PM'],['Dynasty','Ladd McConkey','Josh Downs',11.20,6.48,'Sun 4:05 PM'],['Freedom 35','Harold Fannin Jr.','Omarion Hampton',13.32,10.87,'Sun 8:20 PM'],['Jacking Goff','Omar Cooper Jr. (Q)','Chimere Dike',10.86,8.60,'Sun 1:00 PM'],['Liberal Chess Warriors','Chig Okonkwo','Ladd McConkey',12.22,11.20,'Sun 4:25 PM']];
+const PICKS={'1313268637158633472':'1 / 3 / 2 / 1','1389331009794744320':'3 / 1 / 1 / 1','1357944059481579520':'2 / 2 / 2 / 1','1382492098510462976':'1 / 1 / 1 / 1'};
+function leagueCard(L){const dyn=L.kind==='dynasty';const LF=fmtOf(L),LT=tepOf(L);const dvL=x=>dynCalc(x,LF,LT).dv;const pl=L.players.filter(p=>['S','B','IR','TX'].includes(p.slot));const st=pl.filter(p=>p.slot==='S');const m=p=>byId.get(p.pid);
+ const sum=(a,k)=>a.reduce((t,p)=>t+(m(p)&&num(m(p)[k])?m(p)[k]:0),0);
+ const k=[['Starter proj',fm(st.reduce((t,p)=>t+p.proj,0))],['Bench proj',fm(pl.filter(p=>p.slot==='B').reduce((t,p)=>t+p.proj,0))],['Starter xFP/g',fm(sum(st,'xfpg'))],['Starter L4 xFP',fm(sum(st,'x4'))],['Starter TD luck',fm(sum(st,'tdl'),'s')]];
+ if(L.faab!=null)k.push(['FAAB','$'+L.faab]);if(dyn)k.push(['2027 picks R1–4',PICKS[L.id]||'–']);
+ const cols=[['xfpg','xFP/g'],['x4','L4'],['tprr','TPRR','p'],['frs','1st-rd sh','p'],['hvt','HVT/g'],['tdl','TD luck','s'],['po','PO SOS','n',1]];
+ const rows=pl.map(p=>{const x=m(p);return`<tr><td>${esc(p.slot)}</td><td>${x?`<button class="nm" data-bd="${esc(x.id)}">${esc(x.full||x.n)}</button>`:esc(p.name)} <span class="pos">${esc(p.pos)} ${esc(p.team)}</span>${p.status?` <span class="tag">${esc(p.status)}</span>`:''}</td><td class="r">${fm(p.proj)}</td><td class="r">${x?chip(dyn?dvL(x):x.st):''}</td>${cols.map(c=>`<td class="r" style="${x?heat(pctOf(x.pos,c[0],x[c[0]],c[3])):''}">${x?fm(x[c[0]],c[2]):'–'}</td>`).join('')}${dyn?`<td class="r">${x?fm(x.age):'–'}</td><td class="r">${x&&num(x.yphs_d)?x.yphs_d:'–'}</td>`:''}</tr>`}).join('');
+ return`<article class="card" id="L${esc(L.id)}"><div class="chead"><div><h3>${esc(L.name)}</h3><div class="fmt">${esc(L.fmt)} · ${esc(L.team)}</div></div><div class="rec"><b>${esc(L.rec)}</b><div class="fmt">${esc(L.rank)}</div></div></div>${L.winp!=null?`<div class="fmt">Wk 12: ${fm(L.proj)} vs ${fm(L.oproj)} ${esc(L.opp)} · ${L.winp}% win</div><div class="meter"><i style="width:${L.winp}%"></i></div>`:''}<div class="kpis">${k.map(x=>`<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('')}</div><div class="scroll" style="max-height:420px"><table><thead><tr><th></th><th>Player</th><th class="r">Proj</th><th class="r">${dyn?'Dyn':'Stretch'}</th>${cols.map(c=>`<th class="r">${c[1]}</th>`).join('')}${dyn?'<th class="r">Age</th><th class="r">Yrs HS</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></article>`}
+function renderLeagues(){setTimeout(()=>document.querySelectorAll('#leagues [data-bd],#dyn [data-bd]').forEach(b=>b.onclick=()=>{const L=D.leagues.find(l=>b.closest('.card')?.id==='L'+l.id)||null;showBD(b.dataset.bd,L?{lu:fmtOf(L),tep:tepOf(L)}:null)}),0);const o=['redraft','guillotine','dynasty'];document.getElementById('leagues').innerHTML=[...D.leagues].sort((a,b)=>o.indexOf(a.kind)-o.indexOf(b.kind)).map(leagueCard).join('');
+ document.getElementById('dyn').innerHTML=D.leagues.filter(L=>L.kind==='dynasty').map(L=>{const LF=fmtOf(L),LT=tepOf(L);const ps=L.players.map(p=>byId.get(p.pid)).filter(Boolean).map(p=>({...p,...dynCalc(p,LF,LT)}));const tot=ps.reduce((t,p)=>t+p.dv,0);const top=[...ps].sort((a,b)=>b.dv-a.dv).slice(0,14);const avgA=ps.reduce((t,p)=>t+(p.age||0),0)/ps.length;const h3=ps.filter(p=>p.yphs_d===3).length;
+ return`<article class="card"><div class="chead"><div><h3>${esc(L.name)}</h3><div class="fmt">${esc(L.fmt)} · ${esc(L.rec)} · valued as ${(()=>{const L=parseLU(LF);return `${L.QB}QB/${L.RB}RB/${L.WR}WR/${L.TE}TE/${L.FX} flex${L.SF?'/'+L.SF+' SF':''}`})()}${LT?' + TEP':''}</div></div></div><div class="kpis">${[['Total dyn value',Math.round(tot)],['Avg age 9/27',fm(avgA)],['Under 25',ps.filter(p=>p.age<25).length],['3-yr HS players',h3],['2027 picks R1–4',PICKS[L.id]]].map(x=>`<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('')}</div><div class="scroll"><table><thead><tr><th>Player</th><th class="r">Age</th><th class="r">Class</th><th class="r">Rd</th><th class="r">Pick</th><th class="r">Yrs HS</th><th class="r">Proj 27</th><th class="r">Proj 28</th><th class="r">Proj 29</th><th class="r">Talent</th><th class="r">PPG/repl</th><th class="r">Yrs to decl</th><th class="r">Window</th><th class="r">Prospect</th><th class="r">Trend</th><th class="r">Dyn</th></tr></thead><tbody>${top.map(p=>`<tr><td><button class="nm" data-bd="${esc(p.id)}">${esc(p.full||p.n)}</button> <span class="pos">${esc(p.pos)}</span></td><td class="r">${fm(p.age)}</td><td class="r">${p.dy??'–'}</td><td class="r">${p.rd??'UDFA'}</td><td class="r">${p.pk??'–'}</td><td class="r">${p.yphs_d??'–'}</td><td class="r">${fm(rateOf(p,1))}</td><td class="r">${fm(rateOf(p,2))}</td><td class="r">${fm(rateOf(p,3))}</td><td class="r">${Math.round(p.sc)}</td><td class="r">${fm(p.vor,'s')}</td><td class="r">${fm(p.ytd,'s')}</td><td class="r">${fm(p.win,'n2')}</td><td class="r">${fm(p.padj,'sp')}</td><td class="r">${fm(p.tadj,'sp')}</td><td class="r">${chip(p.dv)}</td></tr>`).join('')}</tbody></table></div></article>`}).join('')}
+
+function renderTeam(){const T=[...D.team];const c=[['proe','PROE','s'],['neutral_pass','Neutral pass %','p'],['plays_g','Plays/g'],['rz_trips_g','RZ trips/g'],['off_epa','Off EPA/play','n2'],['ppg','PPG']];
+ const q=(k,v)=>{const a=T.map(t=>t[k]).sort((x,y)=>x-y);return a.indexOf(v)/(a.length-1)};
+ const imp=(t,w)=>{const r=(D.sched[t]||[]).find(r=>r.wk===w);return r&&num(r.imp)?r.imp:null};
+ T.forEach(t=>{t.i12=imp(t.posteam,12);t.i13=imp(t.posteam,13)});T.sort((a,b)=>b.proe-a.proe);
+ document.getElementById('team').innerHTML=`<thead><tr><th>Team</th>${c.map(x=>`<th class="r">${x[1]}</th>`).join('')}<th class="r">Wk12 imp</th><th class="r">Wk13 imp</th><th>Wk 15–17</th></tr></thead><tbody>${T.map(t=>`<tr><td><b>${esc(t.posteam)}</b></td>${c.map(x=>`<td class="r" style="${heat(q(x[0],t[x[0]]))}">${fm(t[x[0]],x[2])}</td>`).join('')}<td class="r">${fm(t.i12)}</td><td class="r">${fm(t.i13)}</td><td>${esc(sched(t.posteam))}</td></tr>`).join('')}</tbody>`}
+function renderSwaps(){document.getElementById('swaps').innerHTML=`<thead><tr><th>League</th><th>Bench</th><th class="r">Proj</th><th>Starter</th><th class="r">Proj</th><th class="r">Δ</th><th>Kickoff</th></tr></thead><tbody>${SWAPS.map(s=>`<tr><td>${esc(s[0])}</td><td><b>${esc(s[1])}</b></td><td class="r">${fm(s[3])}</td><td>${esc(s[2])}</td><td class="r">${fm(s[4])}</td><td class="r"><b>+${fm(s[3]-s[4])}</b></td><td>${esc(s[5])}</td></tr>`).join('')}</tbody>`}
+function renderExpo(){const c=new Map();for(const L of D.leagues)for(const p of L.players)if(p.pid&&(p.slot==='S'||p.slot==='B'))c.set(p.pid,(c.get(p.pid)||0)+1);const rows=[...c].filter(x=>x[1]>=3&&byId.get(x[0])).sort((a,b)=>b[1]-a[1]||byId.get(b[0]).st-byId.get(a[0]).st).slice(0,16);
+ document.getElementById('expo').innerHTML=rows.map(([id,n])=>{const p=byId.get(id);return`<div class="row"><div>${esc(p.full||p.n)} <span class="pos">${esc(p.pos)} ${esc(p.tm)}</span></div><div class="bar"><i style="width:${Math.max(3,p.st)}%"></i></div><div class="v">${Math.round(p.st)} · ${n}×</div></div>`}).join('')}
+function renderReg(){const P=D.players.filter(p=>p.g>=5&&num(p.tdl));const t=(arr)=>`<thead><tr><th>Player</th><th class="r">TD</th><th class="r">xTD</th><th class="r">Luck</th><th class="r">xFP/g</th><th class="r">FP/g</th><th class="r">Score</th></tr></thead><tbody>${arr.map(p=>`<tr><td>${p.mine.length?'<span class="mine">● </span>':''}${esc(p.full||p.n)} <span class="pos">${esc(p.pos)} ${esc(p.tm)}</span></td><td class="r">${fm(p.td,'i')}</td><td class="r">${fm(p.xtd)}</td><td class="r"><b>${fm(p.tdl,'s')}</b></td><td class="r">${fm(p.xfpg)}</td><td class="r">${fm(p.fpg)}</td><td class="r">${chip(p.sc)}</td></tr>`).join('')}</tbody>`;
+ document.getElementById('buys').innerHTML=t([...P].sort((a,b)=>a.tdl-b.tdl).slice(0,12));document.getElementById('sells').innerHTML=t([...P].sort((a,b)=>b.tdl-a.tdl).slice(0,12))}
+let gpos='WR';
+function renderGrid(){const dv={};for(const r of D.dvp)dv[r.opponent_team]=r;const teams=Object.keys(D.sched).sort();const all=teams.map(t=>dv[t]?.[gpos]).filter(num);const lo=Math.min(...all),hi=Math.max(...all);
+ document.getElementById('mgrid').innerHTML='<thead><tr><th>Team</th>'+[12,13,14,15,16,17].map(w=>`<th>Wk ${w}</th>`).join('')+'</tr></thead><tbody>'+teams.map(t=>'<tr><td><b>'+esc(t)+'</b></td>'+D.sched[t].map(r=>{if(r.opp==='BYE')return'<td><div class="cell">BYE</div></td>';const v=dv[r.o]?.[gpos];const k=num(v)?(v-lo)/(hi-lo||1):0;return`<td><div class="cell" style="${heat(k)}">${esc(r.opp)}${r.cold?' ❄':''}${r.roof==='dome'?' ⌂':''}<br>${num(v)?fm(v):''}${num(r.imp)?' · <b>'+fm(r.imp)+'</b>':''}</div></td>`}).join('')+'</tr>').join('')+'</tbody>'}
+function renderSurv(){document.getElementById('surv').innerHTML=`<thead><tr><th>Wk</th><th>Team</th><th>Opp</th><th class="r">Spread</th><th class="r">Moneyline</th></tr></thead><tbody>${D.fav.filter(f=>f.spread>=5).map(f=>`<tr><td>${f.wk}</td><td><b>${esc(f.team)}</b>${f.home?'':' (road)'}</td><td>${esc(f.opp)}</td><td class="r">−${fm(f.spread)}</td><td class="r">${f.ml>0?'+':''}${Math.round(f.ml)}</td></tr>`).join('')}</tbody>`}
+function bars(id,R,max){document.getElementById(id).innerHTML=R.map(r=>`<div class="row"><div>${esc(r[0])}</div><div class="bar"><i style="width:${r[1]/max*100}%"></i></div><div class="v">${r[1]}%</div></div>`).join('')}
+function renderKey(){const h=KEY.map(g=>`<div><h3>${esc(g[0])}</h3><dl>${g[1].map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl></div>`).join('');document.getElementById('key').innerHTML=h;document.getElementById('key2').innerHTML=h}
+/* ---------- breakdown ---------- */
+function wireOV(id,ctx){const B=document.getElementById('bdBody');const p=byId.get(id);if(!B||!p)return;
+ B.querySelectorAll('.ovin').forEach(inp=>inp.onchange=()=>{const cur={...(OV[id]||{})};const v=inp.value.trim();if(v==='')delete cur[inp.dataset.h];else cur[inp.dataset.h]=Math.max(0,Math.min(100,+v))/100;setOV(id,Object.keys(cur).length?cur:null);showBD(id,ctx)});
+ B.querySelectorAll('[data-ovp]').forEach(b=>b.onclick=()=>{const k=b.dataset.ovp;if(k==='reset')setOV(id,null);else{const v=RPRE[k][p.pos];setOV(id,{1:v,2:v,3:v,4:v})}showBD(id,ctx)})}
+const RAWK={xfp_g:'xfpg',rush_yds_g:'rushg',des_g:'desg',qrz_g:'qrzg',epa_db:'epadb',cpoe:'cpoe',att_g:'attg',deep_pct:'deepp',fpoe_g:'fpoe',hvt_g:'hvt',opp_share:'opp',tgt_g:'tgt',rzc_share:'rzcs',snap_pct:'snap',ryoe_att:'ryoe',bt_touch:'btt',explo_pct:'explo',tprr:'tprr',fr_share:'frs',yprr:'yprr',ays:'ays',route_pct:'rte',fdrr:'fdrr',ez_g:'ezg',tshare:'ts'};
+const PCTK=new Set(['opp_share','rzc_share','snap_pct','explo_pct','tprr','fr_share','ays','route_pct','tshare','deep_pct']);
+function showBD(id,ctx){setTimeout(()=>wireOV(id,ctx),0);const p=byId.get(id);if(!p)return;const lu=ctx?.lu||DP.fmt,tep=ctx?.tep??DP.tep;const c=dynCalc(p,lu,tep);const PT=projTable(lu,tep);const T=vorTable(lu,tep);const L=parseLU(lu);
+ const yrs=[2027,2028,2029,2030];
+ const hasM=num(p.rr1);const prow=yrs.map((y,i)=>{const h=i+1;const e=projOf(p,h,tep);return`<tr><td>${y}</td><td class="r">${hasM?fm(p['rr'+h]):'–'}</td><td class="r"><input type="number" class="ovin" data-h="${h}" min="0" max="100" step="5" value="${ovOf(p,h)!=null?Math.round(ovOf(p,h)*100):''}" placeholder="${hasM?Math.round(p['rs'+h]*100):'–'}" aria-label="Role ${y} (%)" style="width:62px;min-height:32px;padding:3px 6px;background:var(--panel);color:${ovOf(p,h)!=null?'var(--sky)':'var(--ink)'};border:1px solid ${ovOf(p,h)!=null?'var(--sky)':'var(--line)'};border-radius:6px;text-align:right">%</td><td class="r">${hasM||ovOf(p,h)!=null?'':fm(p['rq'+h])}</td><td class="r"><b>${fm(rateOf(p,h))}</b></td><td class="r">${fm(PT.repl[h][p.pos])}</td><td class="r"><b>${num(e)?fm(e-PT.repl[h][p.pos],'s'):'–'}</b></td></tr>`}).join('');
+ const RS={ACT:'Active',INA:'Active (inactive last game)',RES:'Injured reserve',DEV:'Practice squad',CUT:'Released',NONE:'Not on an NFL roster',PUP:'PUP',NFI:'Non-football injury'};
+ const roleHTML=`<div class="kpis" style="margin-top:4px"><div><span>Roster status</span><b>${esc(RS[p.rstat]||p.rstat||'–')}</b></div><div><span>Depth chart</span><b>${num(p.depth)?(p.depth>=3?p.pos+'3+':p.pos+p.depth):'–'}${p.hurt?' (healthy role)':''}</b></div><div><span>Snap share, last 4 healthy wks</span><b>${num(p.late_role)?fm(p.late_role,'p'):'–'}</b></div><div><span>2026 games / healthy wks</span><b>${num(p.role_gp)?p.role_gp+' / '+p.role_aw:'–'}</b></div><div><span>Top rival at ${esc(p.pos)} (healthy role)</span><b style="font-size:15px">${esc(p.rival||'none')}${num(p.rv_role)&&p.rival?' ('+fm(p.rv_role,'p')+')':''}${p.rv_hurt?' · hurt, out '+p.rv_out+' wk':''}</b></div><div><span>His snaps with starters healthy / without</span><b>${num(p.share_full)?fm(p.share_full,'p'):'–'} / ${num(p.share_wo)?fm(p.share_wo,'p'):'–'}</b></div><div><span>Contract: % of cap · yrs left after 2026</span><b>${num(p.c_apy)?fm(p.c_apy*100,'n')+'%':'–'} · ${num(p.c_yrs)?p.c_yrs:'–'}</b></div><div><span>Rival contract</span><b>${num(p.rv_apy)?fm(p.rv_apy*100,'n')+'% · '+(p.rv_yrs??'–')+' yrs left':'–'}</b></div><div><span>2026 weeks out injured</span><b>${num(p.inj_w)?p.inj_w:'0'}${p.inj_part&&p.inj_part!=='None'?' · '+esc(p.inj_part):''}</b></div></div>`;
+ const w=W[p.pos];const tw=Object.values(w).reduce((a,b)=>a+b,0);
+ const trows=c.hasT?Object.keys(w).map(k=>{const raw=p[RAWK[k]],sh=p[k+'_shr'],pc=p['p_'+k];const f=PCTK.has(k)?'p':['epa_db','yprr','fdrr','bt_touch'].includes(k)?'n2':'n';return`<tr><td>${esc(LAB[k]||k)}</td><td class="r">${fm(raw,f)}</td><td class="r">${fm(sh,f)}</td><td class="r">${fm(pc,'i')}</td><td class="r">${Math.round(w[k]/tw*100)}%</td><td class="r"><b>${fm(w[k]/tw*(pc||0))}</b></td></tr>`}).join(''):'';
+ const a0=num(p.age)?p.age:26;const wrow=Array.from({length:DP.hor},(_,t)=>`<tr><td>${2027+t}</td><td class="r">${fm(a0+t)}</td><td class="r">${fm(curveAt(p.pos,a0+t),'n2')}</td><td class="r">${fm(decP(p.pos,a0+t),'p')}</td><td class="r">${fm(fAge(p.pos,a0+t),'n2')}</td><td class="r">${fm(.85**t,'n2')}</td></tr>`).join('');
+ const g=D.aging[p.pos];
+ const eq=DP.vm==='trade'?[`Proj PPG over replacement, 2027–30, each later season ×${(DP.disc/100).toFixed(2)} (soft floor so depth players keep a little value) = ${fm(c.pv,'s')}`,`Proj score = ${fm(c.pv,'n2')} ÷ ${fm(PT.top,'n2')} (98th pct) × 100 = ${fm(c.ps)}`,`Trade value = Proj score${p.pos==='QB'?` × QB mult ${fm(c.qm,'n2')}`:''} = ${fm(c.dv)}  →  on KTC's scale: ${toKtc(c.dv,lu,tep).toLocaleString()} (KTC market: ${(p[kmap(lu,tep).kk]||0).toLocaleString()})`,`Age, injuries, role and talent are inside the projections: the models learned from 2012–2025 how each one changes future scoring, so nothing is added by hand.`].join('\n'):[`Proj PPG over replacement (2027–29, ×1 / ×0.85 / ×0.72; soft floor so depth players keep a little value) = ${fm(c.pv,'s')}`,`Proj score = ${fm(c.pv,'n2')} ÷ ${fm(PT.top,'n2')} (98th pct) × 100 = ${fm(c.ps)}`,
+  c.hasT?`Talent = ${fm(p.sc)}   Current VOR score = ${fm(c.vp)}   Core = ${DP.tal}% × ${fm(p.sc)} + ${100-DP.tal}% × ${fm(c.vp)} = ${fm(c.core)}`:`No qualified 2026 stats → Core = VOR score ${fm(c.vp)}; value is projection-only`,
+  `Window = (weighted avg of age factors)^${(DP.ak/10).toFixed(1)} = ${fm(c.win,'n2')}`,
+  `Blend = ${Math.round(c.mw*100)}% × ${fm(c.ps)} + ${100-Math.round(c.mw*100)}% × ${fm(c.core)} × ${fm(c.win,'n2')} = ${fm(c.blend)}`,
+  `Prospect adj ${fm(c.padj,'sp')} (pick ${p.pk??'UDFA'}, yrs HS ${p.yphs_d??'?'})   Trend adj ${fm(c.tadj,'sp')}   QB mult ×${fm(c.qm,'n2')}`,
+  `Dyn value = ${fm(c.blend)} × ${fm(1+c.padj,'n2')} × ${fm(1+c.tadj,'n2')} × ${fm(c.qm,'n2')} = ${fm(c.dv)}`].join('\n');
+ const rank=[...D.players].map(x=>({id:x.id,pos:x.pos,v:dynCalc(x,lu,tep).dv})).sort((a,b)=>b.v-a.v);const ov=rank.findIndex(x=>x.id===id)+1;const pr=rank.filter(x=>x.pos===p.pos).findIndex(x=>x.id===id)+1;
+ document.getElementById('bdBody').innerHTML=`<h2 id="bdName">${esc(p.full||p.n)}${ovMark(p)}</h2><div class="fmt">${esc(p.pos)} · ${esc(p.tm)} · age ${fm(p.age)} on 9/1/27 · ${p.dy??'?'} class · ${p.rd?'round '+p.rd+', pick '+p.pk:'undrafted'} · ${esc(p.col||'')} · ${p.yphs_d!=null?p.yphs_d+' yrs past HS at draft':''}</div>
+ <div class="kpis" style="margin-top:10px"><div><span>${DP.vm==='trade'?'Trade value (KTC scale)':'Dyn value'}</span><b>${DP.vm==='trade'?toKtc(c.dv,lu,tep).toLocaleString():fm(c.dv)}</b></div><div><span>Overall rank</span><b>#${ov}</b></div><div><span>${esc(p.pos)} rank</span><b>${esc(p.pos)}${pr}</b></div><div><span>Proj score</span><b>${fm(c.ps)}</b></div><div><span>Talent</span><b>${fm(p.sc)}</b></div><div><span>Window</span><b>${fm(c.win,'n2')}</b></div></div>
+ <p class="note">Valued for a ${L.T}-team ${L.QB}QB/${L.RB}RB/${L.WR}WR/${L.TE}TE/${L.FX} flex${L.SF?'/'+L.SF+' SF':''} lineup${tep?' with TE premium':''}. ${p.rstat==='NONE'||p.rstat==='RET'?'Not on any NFL roster right now, so he projects 0 until he signs.':hasM?`Projected from his ${p.base} season (${p.cg||0} career games). Role reads today's depth chart and his recent snaps${p.hurt?'; he is hurt right now, so the model weighs his healthy role against today\'s depth chart and who is starting in his place':''}.`:'No NFL snaps yet: projections come from what his draft slot, position and age historically produced per healthy week, busts included.'}</p>
+ <div class="bdsec"><h3>1. Role and forward projection</h3>${roleHTML}<div class="scroll"><table><thead><tr><th>Season</th><th class="r">Rate: pts per full game</th><th class="r">Role: expected snap share</th><th class="r">Draft-slot (no snaps)</th><th class="r">Projected PPG</th><th class="r">Replacement</th><th class="r">Over repl.</th></tr></thead><tbody>${prow}</tbody></table></div><div class="controls" style="margin:8px 0 0"><span class="note" style="margin:0">Set his role yourself:</span><button class="btn" data-ovp="starter">Starter all 4 years</button><button class="btn" data-ovp="committee">Committee</button><button class="btn" data-ovp="backup">Backup</button><button class="btn" data-ovp="reset">Use the model</button></div><p class="note">Type a role % in any season, or use a preset (${esc(p.pos)} starter = ${Math.round(RPRE.starter[p.pos]*100)}%, committee ${Math.round(RPRE.committee[p.pos]*100)}%, backup ${Math.round(RPRE.backup[p.pos]*100)}% of snaps). Your roles are saved in this browser and used everywhere: rankings, trade calculator, KTC comparison. Players you've set show a ✎.${hasM?'':' He has no NFL snaps yet, so a role you set uses the typical rate of a '+esc(p.pos)+' starter.'}</p><p class="note">Projected PPG = Rate × Role. Rate is points per 100% of snaps. Role is his expected snap share in weeks he's healthy, so injuries never lower it but being a backup does. Both come from models that learned how much to trust a sample from his career games, age and draft slot.${tep&&p.pos==='TE'?' TE premium is added on top.':''} Replacement = projected PPG of the first ${p.pos}s who wouldn't start in this lineup.</p></div>
+ ${c.hasT?`<div class="bdsec"><h3>2. Talent score (2026 usage and efficiency)${DP.vm==='trade'?' · classic formula only':''}</h3><div class="scroll"><table><thead><tr><th>Stat</th><th class="r">Raw</th><th class="r">Sample-adjusted</th><th class="r">${esc(p.pos)} pct</th><th class="r">Weight</th><th class="r">Points</th></tr></thead><tbody>${trows}<tr><td><b>Talent</b></td><td></td><td></td><td></td><td class="r">100%</td><td class="r"><b>${fm(p.sc)}</b></td></tr></tbody></table></div></div>`:''}
+ <div class="bdsec"><h3>3. Age window (your aging study)${DP.vm==='trade'?' · classic formula only':''}</h3><div class="scroll"><table><thead><tr><th>Season</th><th class="r">Age</th><th class="r">% of peak (curve)</th><th class="r">Decline odds</th><th class="r">Age factor</th><th class="r">Season weight</th></tr></thead><tbody>${wrow}</tbody></table></div><p class="note">${esc(p.pos)} peak age ${g.peak_age}, average regression age ${g.dec_age}: ${fm(c.ytd,'s')} years away. Age factor = curve × (1 − ${DP.dw}% × decline odds).</p></div>
+ <div class="bdsec"><h3>4. The math</h3><div class="eq">${esc(eq)}</div></div>`;
+ document.getElementById('bdWrap').classList.remove('hide');document.getElementById('bdX').focus()}
+/* ---------- trade calculator ---------- */
+const TR={team:'',mode:'dyn',give:[],get:[]};
+const PICKC={};
+function pickVal(yr,rd,slot,lu,tep){const T=parseLU(lu).T;const key=[lu,tep,DP.vm,DP.disc,DP.pk,DP.pw,DP.aw,DP.dc,DP.hs,DP.qbm,DP.ak,DP.dw,DP.hor,DP.tal].join('|');if(!PICKC[key]){const by={};for(const x of D.pickpool){const ps={...x,rd:null,yphs_d:null,x4:null,xfpg:null,sc:null,p_xfp_g:null};(by[x.cls]=by[x.cls]||[]).push(dynCalc(ps,lu,tep).dv)}for(const k in by)by[k].sort((a,b)=>b-a);PICKC[key]=by}
+ const by=PICKC[key];const slots=slot==='any'?Array.from({length:T},(_,i)=>i+1):[+slot];let tot=0,c=0;const med=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]};for(const sl of slots){const n=(rd-1)*T+sl-1;const vals=[];for(const k in by){const a=by[k];for(const j of[n-1,n,n+1])if(j>=0)vals.push(a[Math.min(j,a.length-1)])}tot+=med(vals);c++}
+ return Math.max(0,tot/c*(DP.vm==='trade'?(DP.disc/100)**(+yr-2027):({2027:1,2028:.9,2029:.82}[yr]||1)))}
+const KMC={};function kmap(lu,tep){const key=[lu,tep,DP.vm,DP.disc,DP.qbm,DP.pw,DP.tal,DP.hor,DP.ak,DP.dw,DP.dc,DP.hs,DP.tr].join('|');if(KMC[key])return KMC[key];const L=parseLU(lu);const sf=L.QB>=2||L.SF>0;const kk=sf?'ktc_sf':'ktc_1q';
+ const mv=D.players.map(p=>dynCalc(p,lu,tep).dv).filter(v=>num(v)&&v>0).sort((a,b)=>b-a);const kv=D.players.map(p=>p[kk]).filter(num).sort((a,b)=>b-a);return KMC[key]={mv,kv,sf,kk}}
+function toKtc(dv,lu,tep){const{mv,kv}=kmap(lu,tep);if(!num(dv)||dv<=0||!mv.length)return 0;if(dv>=mv[0])return Math.round(kv[0]*dv/mv[0]);let lo=0,hi=mv.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(mv[m]>=dv)lo=m;else hi=m}
+ const fr=lo+(mv[lo]-dv)/Math.max(1e-9,mv[lo]-mv[hi]);if(fr>=kv.length-1)return Math.round(kv[kv.length-1]*Math.max(0,1-(fr-kv.length+1)/150));const i=Math.floor(fr),t=fr-i;return Math.round(kv[i]+(kv[i+1]-kv[i])*t)}
+function pickMkt(yr,rd,slot,lu){const L=parseLU(lu);const sf=L.QB>=2||L.SF>0;const tier=slot==='any'?'Mid':(+slot<=Math.ceil(L.T/3)?'Early':(+slot<=Math.ceil(2*L.T/3)?'Mid':'Late'));const r=(D.ktc_picks||[]).find(x=>x.yr==yr&&x.rd==rd&&x.tier===tier);return r?(sf?r.sf:r.qb1):0}
+function mktVal(item){const{lu}=trCtx();if(item.pick)return pickMkt(item.yr,item.rd,item.slot,lu);const p=byId.get(item.id);if(!p)return 0;const k=kmap(lu,trCtx().tep).kk;return p[k]||0}
+const kchip=v=>{const t=Math.max(0,Math.min(1,(v-1500)/7000));return`<span class="chip" style="min-width:52px;background:color-mix(in srgb,#ff7a1a ${Math.round(t*100)}%,#1b3354);color:${t>.55?'#1a0c02':'#eaf2fb'}">${Math.round(v).toLocaleString()}</span>`};
+const vchip=v=>TR.mode==='dyn'?kchip(v):chip(v);
+function trCtx(){const L=D.leagues.find(l=>l.id===TR.team);return{L,lu:L?fmtOf(L):DP.fmt,tep:L?tepOf(L):DP.tep}}
+function trVal(item){const{lu,tep}=trCtx();if(item.pick){if(TR.mode!=='dyn')return 0;return toKtc(pickVal(item.yr,item.rd,item.slot,lu,tep),lu,tep)}
+ const p=byId.get(item.id);if(!p)return 0;return TR.mode==='dyn'?toKtc(dynCalc(p,lu,tep).dv,lu,tep):p.st}
+function pkg(vals){const s=vals.reduce((t,v)=>t+Math.max(0,v),0);const adj=Math.pow(vals.reduce((t,v)=>t+Math.max(0,v)**1.6,0),1/1.6);return{s,adj}}
+function lineupVal(players,lu){const L=parseLU(lu);const by={QB:[],RB:[],WR:[],TE:[]};for(const x of players)if(by[x.pos])by[x.pos].push(x.v);for(const k in by)by[k].sort((a,b)=>b-a);
+ let tot=0;const take=(pos,n)=>{for(let i=0;i<n;i++){const v=by[pos].shift();if(v!=null)tot+=v}};take('QB',L.QB);take('RB',L.RB);take('WR',L.WR);take('TE',L.TE);
+ const best=ps=>{let b=null;for(const p of ps)if(by[p].length&&(b==null||by[p][0]>by[b][0]))b=p;return b};
+ for(let i=0;i<L.FX;i++){const b=best(['RB','WR','TE']);if(b)tot+=by[b].shift()}for(let i=0;i<L.SF;i++){const b=best(['QB','RB','WR','TE']);if(b)tot+=by[b].shift()}return tot}
+function trName(it){if(it.pick){const T=parseLU(trCtx().lu).T;return`${it.yr} round ${it.rd}${it.slot==='any'?' (slot unknown)':`, pick ${it.rd}.${String(it.slot).padStart(2,'0')}`}`}const p=byId.get(it.id);return p?(p.full||p.n):it.id}
+function trRender(){const{L,lu,tep}=trCtx();const side=(arr,el)=>{document.getElementById(el).innerHTML=arr.map((it,i)=>{const p=it.pick?null:byId.get(it.id);const v=trVal(it);return`<div class="trow"><div>${p?`<button class="nm" data-bd="${esc(p.id)}">${esc(trName(it))}</button>${ovMark(p)}`:`<b>${esc(trName(it))}</b>`} <span class="pos">${p?esc(p.pos+' · '+p.tm+(num(p.age)?' · age '+fm(p.age):'')):'Draft pick'}</span>${TR.mode==='dyn'?`<div class="pos">${p?`Proj ${fm(rateOf(p,1))} / ${fm(rateOf(p,2))} / ${fm(rateOf(p,3))} / ${fm(rateOf(p,4))} PPG '27–'30 · `:''}KTC market ${mktVal(it)?Math.round(mktVal(it)).toLocaleString():'–'}</div>`:p?`<div class="pos">xFP/g ${fm(p.xfpg)} · L4 ${fm(p.x4)} · PO SOS ${fm(p.po)}</div>`:''}</div><div>${vchip(v)}</div><button data-i="${i}" aria-label="Remove ${esc(trName(it))}">×</button></div>`}).join('')||'<p class="note">Nothing added yet.</p>'};
+ side(TR.give,'listGive');side(TR.get,'listGet');
+ document.querySelectorAll('#listGive [data-bd],#listGet [data-bd]').forEach(b=>b.onclick=()=>showBD(b.dataset.bd,trCtx()));document.querySelectorAll('#listGive button:not([data-bd])').forEach(b=>b.onclick=()=>{TR.give.splice(+b.dataset.i,1);trRender()});document.querySelectorAll('#listGet button:not([data-bd])').forEach(b=>b.onclick=()=>{TR.get.splice(+b.dataset.i,1);trRender()});
+ // roster chips
+ const rg=document.getElementById('rosterGive');if(L){const ids=new Set(TR.give.map(x=>x.id));const ps=L.players.map(p=>byId.get(p.pid)).filter(p=>p&&!ids.has(p.id)).sort((a,b)=>trVal({id:b.id})-trVal({id:a.id}));rg.innerHTML='<p class="note" style="width:100%">Your '+esc(L.name)+' roster, by value. Tap to add.</p>'+ps.map(p=>`<button data-id="${esc(p.id)}">${esc(p.full||p.n)} <span class="pos">${esc(p.pos)}</span> ${vchip(trVal({id:p.id}))}</button>`).join('');rg.querySelectorAll('button').forEach(b=>b.onclick=()=>{TR.give.push({id:b.dataset.id});trRender()})}else rg.innerHTML='';
+ // picks
+ const TT=parseLU(lu).T;for(const[el,arr]of[['pkGive',TR.give],['pkGet',TR.get]]){const e=document.getElementById(el);if(TR.mode!=='dyn'){e.innerHTML='';continue}
+  e.innerHTML=`<div class="pkrow"><select aria-label="Pick year">${[2027,2028,2029].map(y=>`<option>${y}</option>`).join('')}</select><select aria-label="Round">${[1,2,3,4].map(x=>`<option value="${x}">Round ${x}</option>`).join('')}</select><select aria-label="Slot"><option value="any">Slot unknown</option>${Array.from({length:TT},(_,i)=>`<option value="${i+1}">Pick ${i+1}</option>`).join('')}</select><button class="btn">Add pick</button></div><div class="note pkv"></div>`;
+  const [ys,rs,ss]=e.querySelectorAll('select');const pv=()=>e.querySelector('.pkv').innerHTML='Model: '+kchip(toKtc(pickVal(ys.value,+rs.value,ss.value,lu,tep),lu,tep))+' · KTC: '+kchip(pickMkt(ys.value,+rs.value,ss.value,lu));[ys,rs,ss].forEach(x=>x.onchange=pv);pv();
+  e.querySelector('button').onclick=()=>{arr.push({pick:1,yr:ys.value,rd:+rs.value,slot:ss.value});trRender()}}
+ // result
+ const gv=TR.give.map(trVal),tv=TR.get.map(trVal);const G=pkg(gv),T=pkg(tv);const el=document.getElementById('trResult');
+ if(!TR.give.length&&!TR.get.length){el.innerHTML='<p class="note">Add players or picks to both sides.</p>';return}
+ const diff=T.adj-G.adj,base=Math.max(G.adj,T.adj,1),pctd=diff/base*100;const verdict=Math.abs(pctd)<5?'Fair trade':pctd>0?(pctd<15?'Slight win for you':'You win this trade'):(pctd>-15?'Slight loss for you':'You lose this trade');
+ const wA=G.adj/(G.adj+T.adj||1)*100;
+ let lineup='';if(L){const roster=L.players.map(p=>byId.get(p.pid)).filter(Boolean).map(p=>({id:p.id,pos:p.pos,v:trVal({id:p.id})}));const out=new Set(TR.give.filter(x=>!x.pick).map(x=>x.id));const after=roster.filter(x=>!out.has(x.id)).concat(TR.get.filter(x=>!x.pick&&byId.get(x.id)).map(x=>({id:x.id,pos:byId.get(x.id).pos,v:trVal(x)})));const b0=lineupVal(roster,lu),b1=lineupVal(after,lu);
+  lineup=`<div class="kpis" style="margin-top:10px"><div><span>Starting lineup value now</span><b>${fm(b0,'i')}</b></div><div><span>After trade</span><b>${fm(b1,'i')}</b></div><div><span>Lineup change</span><b style="color:${b1>=b0?'var(--sky)':'var(--acc)'}">${fm(b1-b0,'s')}</b></div><div><span>Roster spots</span><b>${fm(TR.give.filter(x=>!x.pick).length-TR.get.filter(x=>!x.pick).length,'s')}</b></div></div><p class="note">Lineup value = sum of your best possible ${esc(L.name)} starting lineup (${(()=>{const l=parseLU(lu);return`${l.QB}QB/${l.RB}RB/${l.WR}WR/${l.TE}TE/${l.FX} flex${l.SF?'/'+l.SF+' SF':''}`})()}) using this mode's values. A trade can lose on total value but still raise your starting lineup.</p>`}
+ // balancing suggestions
+ const gap=Math.abs(T.adj-G.adj);let bal='';if(Math.abs(pctd)>=5){const short=diff<0?'get':'give';const used=new Set([...TR.give,...TR.get].map(x=>x.id));let pool=D.players.filter(p=>!used.has(p.id));if(L&&short==='give')pool=pool.filter(p=>L.players.some(x=>x.pid===p.id));
+  const cand=pool.map(p=>({p,v:trVal({id:p.id})})).filter(x=>x.v>0).map(x=>{const side=short==='give'?[...gv,x.v]:[...tv,x.v];const np=pkg(side).adj;const other=short==='give'?T.adj:G.adj;return{...x,miss:Math.abs(np-other)}}).sort((a,b)=>a.miss-b.miss).slice(0,6);
+  bal=`<h3 style="margin-top:14px">To even it out, ${short==='give'?'you add':'they add'} one of:</h3><div class="chips" style="margin-top:6px">${cand.map(c=>`<button data-id="${esc(c.p.id)}" data-side="${short}">${esc(c.p.full||c.p.n)} <span class="pos">${esc(c.p.pos)} ${esc(c.p.tm)}</span> ${vchip(c.v)}</button>`).join('')}</div>`}
+ let mk='';if(TR.mode==='dyn'){const gm=TR.give.map(mktVal),tm=TR.get.map(mktVal);const GM=pkg(gm),TM=pkg(tm);const md=TM.adj-GM.adj,mp=md/Math.max(GM.adj,TM.adj,1)*100;const mv=Math.abs(mp)<5?'Fair':mp>0?'You win':'You lose';const edge=pctd-mp;
+  mk=`<div class="kpis" style="margin-top:10px"><div><span>Model verdict</span><b style="color:${Math.abs(pctd)<5?'var(--ink)':pctd>0?'var(--sky)':'var(--acc)'}">${fm(pctd,'s')}%</b></div><div><span>KTC market verdict</span><b style="color:${Math.abs(mp)<5?'var(--ink)':mp>0?'var(--sky)':'var(--acc)'}">${mv} ${fm(mp,'s')}%</b></div><div><span>Market: give / get</span><b>${Math.round(GM.adj).toLocaleString()} / ${Math.round(TM.adj).toLocaleString()}</b></div><div><span>Model edge vs market</span><b style="color:${edge>0?'#5fd38d':'var(--acc)'}">${fm(edge,'s')} pts</b></div></div><p class="note">${Math.abs(edge)<5?'The model and the market see this trade about the same.':edge>0?'The model likes your side more than the market does: a trade your leaguemates should accept that the model thinks you win.':'The market likes your side more than the model does: you may be selling what the model values or buying what the market overrates.'}</p>`}
+ el.innerHTML=`<div class="chead"><div class="verdict" style="color:${Math.abs(pctd)<5?'var(--ink)':pctd>0?'var(--sky)':'var(--acc)'}">${verdict}</div><div class="rec"><b>${fm(pctd,'s')}%</b><div class="fmt">${TR.mode==='dyn'?'dynasty':'rest-of-2026'} value</div></div></div>
+ <div class="tbar"><div style="width:${wA}%;background:#2a4670">Give ${fm(G.adj)}</div><div style="width:${100-wA}%;background:var(--sky);color:#04121f;justify-content:flex-end">Get ${fm(T.adj)}</div></div>
+ <div class="kpis"><div><span>Give: raw sum</span><b>${fm(G.s,'i')}</b></div><div><span>Give: adjusted</span><b>${fm(G.adj,'i')}</b></div><div><span>Get: raw sum</span><b>${fm(T.s,'i')}</b></div><div><span>Get: adjusted</span><b>${fm(T.adj,'i')}</b></div></div>${mk}
+ <p class="note">Adjusted = (Σ value^1.6)^(1/1.6), so one star beats two mid players with the same raw sum (consolidation premium). Within ±5% = fair. ${TR.mode==='dyn'?`Dynasty values are on KTC's scale: the model ranks every player, and each rank gets the KTC value of the player at that same rank, so model and market numbers are directly comparable. Pick value = model value of the player historically taken at that rookie-draft slot (2023–26 classes, valued from draft capital alone, busts included); future years are discounted by your future-discount setting (${DP.disc}% per year). KTC pick values are its early/mid/late tiers.`:''}</p>${lineup}${bal}`;
+ el.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{(b.dataset.side==='give'?TR.give:TR.get).push({id:b.dataset.id});trRender()})}
+function trSearch(inp,box,arr){const run=()=>{const q=inp.value.trim().toLowerCase();if(!q){box.style.display='none';return}const used=new Set([...TR.give,...TR.get].map(x=>x.id));const res=D.players.filter(p=>!used.has(p.id)&&((p.full||p.n)+' '+p.tm).toLowerCase().includes(q)).slice(0,8);
+ box.innerHTML=res.map(p=>`<button data-id="${esc(p.id)}"><span>${esc(p.full||p.n)} <span class="pos">${esc(p.pos)} ${esc(p.tm)}</span></span>${chip(trVal({id:p.id}))}</button>`).join('')||'<p class="note" style="padding:8px 12px">No match</p>';box.style.display='block';
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{arr().push({id:b.dataset.id});inp.value='';box.style.display='none';trRender()})};inp.oninput=run;inp.onfocus=run;inp.onblur=()=>setTimeout(()=>box.style.display='none',200)}
+function trInit(){const t=document.getElementById('trTeam');const grp=k=>D.leagues.filter(L=>L.kind===k).map(L=>`<option value="${esc(L.id)}">${esc(L.name)}</option>`).join('');
+ t.innerHTML=`<option value="">No team (any players)</option><optgroup label="Dynasty">${grp('dynasty')}</optgroup><optgroup label="Redraft">${grp('redraft')}</optgroup><optgroup label="Guillotine">${grp('guillotine')}</optgroup>`;
+ const modeSeg=()=>segs(document.getElementById('trMode'),['Dynasty','Rest of 2026'],TR.mode==='dyn'?'Dynasty':'Rest of 2026',o=>{TR.mode=o==='Dynasty'?'dyn':'ros';TR.give=TR.give.filter(x=>!x.pick||TR.mode==='dyn');TR.get=TR.get.filter(x=>!x.pick||TR.mode==='dyn');trRender()});modeSeg();
+ t.onchange=e=>{TR.team=e.target.value;TR.give=[];const L=D.leagues.find(l=>l.id===TR.team);if(L)TR.mode=L.kind==='dynasty'?'dyn':'ros';modeSeg();trRender()};
+ document.getElementById('trClear').onclick=()=>{TR.give=[];TR.get=[];trRender()};
+ trSearch(document.getElementById('qGive'),document.getElementById('sgGive'),()=>TR.give);trSearch(document.getElementById('qGet'),document.getElementById('sgGet'),()=>TR.get);trRender()}
+function renderAll(){renderLab('A');renderLab('B');renderLeagues();renderExpo();renderReg()}
+
+/* ---------- model vs KTC + outliers ---------- */
+const KT={fmt:'__lab',pos:'ALL',q:'',mine:false,sk:'kr',sd:1};const OU={fmt:'__lab',pos:'ALL',mine:false};
+function ktCtx(f){if(f==='__lab')return{lu:DP.fmt,tep:DP.tep,name:'Dynasty lab settings'};const L=D.leagues.find(l=>l.id===f);return{lu:fmtOf(L),tep:tepOf(L),name:L.name}}
+const KTCACHE={};
+function ktRows(f){const{lu,tep}=ktCtx(f);const key=[f,lu,tep,DP.pw,DP.tal,DP.hor,DP.ak,DP.dw,DP.qbm,DP.dc,DP.hs,DP.tr].join('|');if(KTCACHE[key])return KTCACHE[key];
+ const L=parseLU(lu);const sf=(L.QB>=2||L.SF>0);const kk=sf?'ktc_sf':'ktc_1q';
+ const all=D.players.map(p=>({p,dv:dynCalc(p,lu,tep).dv,kv:p[kk]})).filter(r=>num(r.dv));
+ all.sort((a,b)=>b.dv-a.dv);const pc={};all.forEach((r,i)=>{r.mr=i+1;pc[r.p.pos]=(pc[r.p.pos]||0)+1;r.mpr=pc[r.p.pos]});
+ const kv=all.filter(r=>num(r.kv)).sort((a,b)=>b.kv-a.kv);const kc={};kv.forEach((r,i)=>{r.kr=i+1;kc[r.p.pos]=(kc[r.p.pos]||0)+1;r.kpr=kc[r.p.pos]});
+ for(const r of all){r.mk=toKtc(r.dv,lu,tep);r.gap=num(r.kr)?r.kr-r.mr:null;r.lg=num(r.kr)?Math.log((r.kr+8)/(r.mr+8)):null;r.pp=projOf(r.p,1,tep)}
+ const wmed={};for(const pos of['QB','RB','WR','TE']){const ps=all.filter(r=>r.p.pos===pos&&num(r.pp)).sort((a,b)=>b.pp-a.pp);ps.forEach((r,i)=>r.ppr=i+1);const w=all.filter(r=>r.p.pos===pos&&r.mpr<=40).map(r=>dynCalc(r.p,lu,tep).win).filter(num).sort((a,b)=>a-b);wmed[pos]=w[Math.floor(w.length/2)]}
+ return KTCACHE[key]={rows:all,sf,wmed}}
+function fmtOpts(el,cur){el.innerHTML='<option value="__lab">Dynasty lab settings</option>'+D.leagues.filter(l=>l.kind==='dynasty').map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (${esc(fmtOf(l))})</option>`).join('');el.value=cur}
+function segPos(el,st,cb){el.innerHTML=['ALL','QB','RB','WR','TE'].map(x=>`<button aria-pressed="${st.pos===x}" data-x="${x}">${x==='ALL'?'All':x}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{st.pos=b.dataset.x;segPos(el,st,cb);cb()})}
+const gapChip=g=>{if(!num(g))return'<span class="chip">–</span>';const t=Math.min(1,Math.abs(g)/60);const c=g>0?'#2fae66':'#ff7a1a';return`<span class="chip" style="background:color-mix(in srgb,${c} ${Math.round(25+t*75)}%,#1b3354);color:#eaf2fb">${g>0?'+':''}${g}</span>`};
+function ktRender(){const{rows,sf}=ktRows(KT.fmt);const{lu,tep}=ktCtx(KT.fmt);const PT=projTable(lu,tep);const q=KT.q.toLowerCase();
+ let r=rows.filter(x=>(num(x.kr)||x.mr<=400)&&(KT.pos==='ALL'||x.p.pos===KT.pos)&&(!KT.mine||(x.p.mine||[]).length)&&(!q||(x.p.full||'').toLowerCase().includes(q)||(x.p.tm||'').toLowerCase()===q));
+ const k=KT.sk;r.sort((a,b)=>{const va=a[k]??(k==='kr'?9999:-9999),vb=b[k]??(k==='kr'?9999:-9999);return(va>vb?1:va<vb?-1:0)*KT.sd});
+ const C=[['kr','KTC rank'],['mr','Model rank'],['gap','Gap'],['n','Player'],['kpr','KTC pos'],['mpr','Model pos'],['age','Age'],['kv',sf?'KTC SF value':'KTC 1QB value'],['mk','Model value (KTC scale)'],['pp','2027 proj PPG'],['role','2027 role']];
+ const th=C.map(([c,l])=>`<th class="s${c==='n'?' pl':' r'}" data-k="${c}">${l}${KT.sk===c?(KT.sd>0?' ▲':' ▼'):''}</th>`).join('');
+ const td=r.slice(0,700).map(x=>{const p=x.p;const pp=projOf(p,1,tep);return`<tr><td class="r">${x.kr??'–'}</td><td class="r"><b>${x.mr}</b></td><td class="r">${gapChip(x.gap)}</td><td class="pl"><button class="nm" data-bd="${esc(p.id)}">${esc(p.full)}</button>${ovMark(p)}${(p.mine||[]).length?' <span class="mine">●</span>':''} <span class="pos">${esc(p.pos)} · ${esc(p.tm||'FA')}</span></td><td class="r">${x.kpr?p.pos+x.kpr:'–'}</td><td class="r">${p.pos}${x.mpr}</td><td class="r">${fm(p.age)}</td><td class="r">${num(x.kv)?x.kv.toLocaleString():'–'}</td><td class="r"><b>${x.mk.toLocaleString()}</b></td><td class="r">${fm(pp)}</td><td class="r">${ovOf(p,1)!=null?`<b style="color:var(--sky)">${fm(ovOf(p,1),'p')}</b>`:num(p.rs1)?fm(p.rs1,'p'):'–'}</td></tr>`}).join('');
+ const T=document.getElementById('ktTbl');T.innerHTML=`<thead><tr>${th}</tr></thead><tbody>${td}</tbody>`;
+ T.querySelectorAll('th.s').forEach(h=>h.onclick=()=>{const kk=h.dataset.k;if(kk==='n'||kk==='age'){KT.sd=KT.sk===kk?-KT.sd:1}else KT.sd=KT.sk===kk?-KT.sd:(['kr','mr','kpr','mpr'].includes(kk)?1:-1);KT.sk=kk;ktRender()});
+ T.querySelectorAll('[data-bd]').forEach(b=>b.onclick=()=>showBD(b.dataset.bd,{lu,tep}));}
+function whyOf(x,lu,tep,dir,ctx){const p0=x.p,p={...p0,rs1:ovOf(p0,1)??p0.rs1,rs2:ovOf(p0,2)??p0.rs2},c=dynCalc(p0,lu,tep),PT=projTable(lu,tep),out=[];if(hasOV(p0))out.push([10,'Role set by you']);const rp=PT.repl[1][p.pos],pp=projOf(p0,1,tep);
+ if(p.rstat==='NONE'||p.rstat==='CUT')out.push([9,'Not on an NFL roster right now']);
+ if(num(x.ppr)&&num(x.kpr)){const d=x.kpr-x.ppr;if(dir>0&&d>=4)out.push([6,`2027 proj ${fm(pp)} PPG ranks ${p.pos}${x.ppr}; KTC has him ${p.pos}${x.kpr}`]);if(dir<0&&d<=-4)out.push([6,`2027 proj ${fm(pp)} PPG ranks only ${p.pos}${x.ppr}; KTC has him ${p.pos}${x.kpr}`])}
+ if(num(p.rs1)){if(p.rs1<.45&&dir<0)out.push([7,`Projected role only ${fm(p.rs1,'p')} of snaps${num(p.depth)&&p.depth>1&&!p.hurt?` (${p.pos}${p.depth>=3?'3+':p.depth} on today's depth chart)`:''}`]);
+  if(num(p.rs2)&&p.rs1-p.rs2>.15&&dir<0)out.push([5,`Role projection falls from ${fm(p.rs1,'p')} in 2027 to ${fm(p.rs2,'p')} in 2028 (short track record)`]);
+  if(p.rs1>=.75&&dir>0)out.push([3,`Locked-in role: ${fm(p.rs1,'p')} of snaps projected`])}
+ if(p.hurt)out.push([dir>0?4:2,`Hurt now: valued on his healthy role${num(p.late_role)?` (${fm(p.late_role,'p')} snaps)`:''}`]);
+ if(num(p.rr1)&&num(p.pfg)&&p.role_gp>=3){if(dir<0&&p.pfg-p.rr1>3)out.push([5,`Model expects regression: ${fm(p.pfg)} pts per full game this year → ${fm(p.rr1)}`]);if(dir>0&&p.rr1-p.pfg>2)out.push([4,`Model expects a bounce: ${fm(p.pfg)} pts per full game this year → ${fm(p.rr1)}`])}
+ if(!num(p.rr1)&&num(p.rq1))out.push([5,(p.dy&&p.dy<2026)?`No snaps in 2025–26: valued off draft slot (${fm(p.rq1)} PPG)`:`No NFL snaps yet: draft-slot value only (${fm(p.rq1)} PPG)`]);
+ const wm=ctx.wmed[p.pos];if(num(c.win)&&wm){const r=c.win/wm;if(dir<0&&r<.8)out.push([4,`Age ${fm(p.age)} next Sept: age window ${Math.round(r*100)}% of a typical ${p.pos}'s`]);if(dir>0&&r>1.15)out.push([3,`Age ${fm(p.age)} next Sept: age window ${Math.round(r*100)}% of a typical ${p.pos}'s`])}
+ if(c.hasT){if(dir>0&&p.sc>=70)out.push([3,`Talent score ${fm(p.sc)} (usage + efficiency percentiles)`]);if(dir<0&&p.sc<45)out.push([3,`Talent score only ${fm(p.sc)}`])}
+ if(num(pp)&&num(rp)&&!out.length){const d=pp-rp;out.push([1,`2027 proj ${fm(pp)} PPG vs ${p.pos} replacement ${fm(rp)} (${fm(d,'s')})`])}
+ out.sort((a,b)=>b[0]-a[0]);return out.slice(0,3).map(o=>o[1]).join(' · ')||'Mostly market sentiment: no single input stands out'}
+function ouRender(){const K=ktRows(OU.fmt),rows=K.rows;const{lu,tep}=ktCtx(OU.fmt);
+ const base=rows.filter(x=>num(x.kr)&&(x.kr<=200||x.mr<=200)&&(OU.pos==='ALL'||x.p.pos===OU.pos)&&(!OU.mine||(x.p.mine||[]).length));
+ const mk=(arr,dir)=>'<thead><tr><th>Player</th><th class="r">Model</th><th class="r">KTC</th><th class="r">Gap</th><th>Why the model differs</th></tr></thead><tbody>'+arr.map(x=>`<tr><td class="pl" style="white-space:normal;min-width:150px"><button class="nm" data-bd="${esc(x.p.id)}">${esc(x.p.full)}</button>${ovMark(x.p)}${(x.p.mine||[]).length?' <span class="mine">●</span>':''}<div class="pos">${esc(x.p.pos)} · ${esc(x.p.tm||'FA')} · age ${fm(x.p.age)}</div></td><td class="r"><b>#${x.mr}</b><div class="pos">${x.p.pos}${x.mpr}</div></td><td class="r">#${x.kr}<div class="pos">${x.p.pos}${x.kpr}</div></td><td class="r">${gapChip(x.gap)}</td><td style="white-space:normal;min-width:220px;font-size:12.5px">${esc(whyOf(x,lu,tep,dir,K))}</td></tr>`).join('')+'</tbody>';
+ const buy=base.filter(x=>x.lg>0).sort((a,b)=>b.lg-a.lg).slice(0,25),sell=base.filter(x=>x.lg<0).sort((a,b)=>a.lg-b.lg).slice(0,25);
+ document.getElementById('ouBuy').innerHTML=mk(buy,1);document.getElementById('ouSell').innerHTML=mk(sell,-1);
+ document.querySelectorAll('#vout [data-bd]').forEach(b=>b.onclick=()=>showBD(b.dataset.bd,{lu,tep}));roleCheck(rows,lu,tep)}
+
+function roleCheck(rows,lu,tep){const L=parseLU(lu);const sf=L.QB>=2||L.SF>0;const TH={QB:sf?24:16,RB:30,WR:45,TE:15};const ST={QB:.85,RB:.6,WR:.8,TE:.75};const LO={QB:.6,RB:.4,WR:.5,TE:.45};
+ const er=p=>ovOf(p,1)??p.rs1;const base=rows.filter(x=>num(x.kr)&&num(er(x.p))&&(OU.pos==='ALL'||x.p.pos===OU.pos)&&(!OU.mine||(x.p.mine||[]).length));
+ const A=base.filter(x=>x.kpr<=TH[x.p.pos]&&er(x.p)<LO[x.p.pos]).sort((a,b)=>a.kr-b.kr).slice(0,20);
+ const B=base.filter(x=>x.kpr>TH[x.p.pos]&&x.kr<=320&&er(x.p)>=ST[x.p.pos]).sort((a,b)=>a.kr-b.kr).slice(0,20);
+ const ctx=p=>{const b=[];if(p.rival)b.push(`rival ${esc(p.rival)}${num(p.rv_role)?' ('+fm(p.rv_role,'p')+' healthy)':''}${p.rv_hurt?', hurt':''}`);if(num(p.share_full))b.push(`${fm(p.share_full,'p')} of snaps with starters healthy`);if(num(p.c_apy))b.push(`${fm(p.c_apy*100,'n')}% of cap, ${p.c_yrs??'?'} yrs left`);return b.join(' · ')};
+ const mk=arr=>'<thead><tr><th>Player</th><th class="r">KTC</th><th class="r">2027 role</th><th>Why</th><th>Set role</th></tr></thead><tbody>'+(arr.map(x=>{const p=x.p;return`<tr><td class="pl" style="white-space:normal;min-width:140px"><button class="nm" data-bd="${esc(p.id)}">${esc(p.full)}</button>${ovMark(p)}<div class="pos">${esc(p.pos)} · ${esc(p.tm||'FA')}</div></td><td class="r">${p.pos}${x.kpr}</td><td class="r"><b style="color:${hasOV(p)?'var(--sky)':'var(--ink)'}">${fm(er(p),'p')}</b></td><td style="white-space:normal;font-size:12.5px;min-width:200px">${ctx(p)}</td><td><button class="btn" data-rs="starter" data-id="${esc(p.id)}" style="min-height:34px;padding:4px 8px">Starter</button> <button class="btn" data-rs="backup" data-id="${esc(p.id)}" style="min-height:34px;padding:4px 8px">Backup</button>${hasOV(p)?` <button class="btn" data-rs="reset" data-id="${esc(p.id)}" style="min-height:34px;padding:4px 8px">Model</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="5" class="note">None right now.</td></tr>')+'</tbody>';
+ document.getElementById('rcA').innerHTML=mk(A);document.getElementById('rcB').innerHTML=mk(B);
+ document.querySelectorAll('#rcA [data-rs],#rcB [data-rs]').forEach(b=>b.onclick=()=>{const p=byId.get(b.dataset.id);const k=b.dataset.rs;if(k==='reset')setOV(p.id,null);else{const v=RPRE[k][p.pos];setOV(p.id,{1:v,2:v,3:v,4:v})}});
+ document.querySelectorAll('#rcA [data-bd],#rcB [data-bd]').forEach(b=>b.onclick=()=>showBD(b.dataset.bd,{lu,tep}))}
+function ktInit(){const f1=document.getElementById('ktFmt'),f2=document.getElementById('ouFmt');fmtOpts(f1,KT.fmt);fmtOpts(f2,OU.fmt);f1.onchange=e=>{KT.fmt=e.target.value;ktRender()};f2.onchange=e=>{OU.fmt=e.target.value;ouRender()};
+ segPos(document.getElementById('ktPos'),KT,ktRender);segPos(document.getElementById('ouPos'),OU,ouRender);
+ document.getElementById('ktQ').oninput=e=>{KT.q=e.target.value;ktRender()};
+ const tg=(id,st,cb)=>{const b=document.getElementById(id);b.onclick=()=>{st.mine=!st.mine;b.setAttribute('aria-pressed',st.mine);cb()}};tg('ktMine',KT,ktRender);tg('ouMine',OU,ouRender);
+ ktRender();ouRender()}
+
+/* ---------- research tab ---------- */
+const RS0={pos:'WR',less:true};
+const FLAB={share_full:'Snap share with starters healthy',c_gtd_pct:'Contract guaranteed %',my_out:'Weeks out at the snapshot',c_yrs_left:'Contract years left',n_full:'Weeks with starters healthy',c_rookie:'On rookie contract',c_apy_pct:'Contract % of cap',rv_lpick:'Rival draft pick',gp_l2:'Games 2 yrs ago',tgt_share_l2:'Target share 2 yrs ago',fd_oe_g:'First downs over expected',dage:'Age at draft',late_role:'Snap share, last 4 healthy weeks',papw:'Points per healthy week',lpick:'Draft pick',age:'Age',snap_hi:'Typical healthy snap share',depth_raw:'Depth chart spot',pfg:'Points per full game of snaps',exp:'Years in league',team_imp:'Team implied points (Vegas)',late_role_l1:'Last season snap share',pos_RB:'Is RB',career_g:'Career games',healthy_role:'Healthy role',i10_tgt_share:'Inside-10 target share',pfg_l1:'Last season pts per full game',gp_l1:'Last season games',ay_share:'Air-yard share',pfg_l2:'Pts per full game, 2 yrs ago',tgt_share_l1:'Last season target share',car_share:'Carry share',streak:'Consecutive starts',epa_tgt:'EPA/target',tprr_px:'Targets per route (est.)',snap_pg:'Snap share per game',racr:'RACR'};
+function resRender(){const R=D.research;if(!R)return;const pos=RS0.pos;const st=R.stats[pos]||[];
+ document.getElementById('resIntro').innerHTML=`Built from ${R.n_seasons.pbp} play-by-play (20 seasons), player stats ${R.n_seasons.stats}, snap counts ${R.n_seasons.snaps}, Next Gen Stats ${R.n_seasons.ngs} and PFR advanced stats ${R.n_seasons.pfr}. Each stat is tested on every qualifying player-season against what that player scored the next season (and two seasons later). "Lesser-used" excludes box-score staples like PPG, targets, carries, catch rate, yards per carry and YPA.`;
+ segPos(document.getElementById('resPos'),RS0,resRender);document.querySelectorAll('#resPos button')[0].style.display='none';
+ const rows=st.filter(r=>!RS0.less||!r.common);const sg=v=>v==null?'–':(v>0?'+':'')+v.toFixed(2);const cc=(v,sig)=>`<span style="color:${v>0?'#5fd38d':'var(--acc)'};${sig?'font-weight:700':''}">${sg(v)}</span>`;
+ document.getElementById('resTbl').innerHTML='<thead><tr><th class="pl">Stat</th><th>Years</th><th class="r">n</th><th class="r">Sticky</th><th class="r">Predicts</th><th class="r">Edge</th><th class="r">2 yrs</th><th class="r">Young</th><th class="r">Prime</th><th class="r">Vet</th></tr></thead><tbody>'+rows.map(r=>`<tr><td class="pl" style="white-space:normal">${esc(r.label)}${r.common?' <span class="pos">common</span>':''}</td><td>${esc(r.years)}</td><td class="r">${r.n}</td><td class="r">${sg(r.stab)}</td><td class="r">${sg(r.rho1)}</td><td class="r">${cc(r.inc1,r.sig)}</td><td class="r">${cc(r.inc2??0,false)}</td><td class="r">${cc(r.age.young??0,false)}</td><td class="r">${cc(r.age.prime??0,false)}</td><td class="r">${cc(r.age.vet??0,false)}</td></tr>`).join('')+'</tbody>';
+ const pos4=['QB','RB','WR','TE'];document.getElementById('resTop').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px">'+pos4.map(P=>{const s=(R.stats[P]||[]).filter(r=>!r.common&&r.sig);const up=s.filter(r=>r.inc1>0).slice(0,5),dn=s.filter(r=>r.inc1<0).slice(0,2);return`<div><b>${P}</b><ol style="margin:4px 0 0 18px;padding:0">${up.map(r=>`<li>${esc(r.label)} <span class="pos">${sg(r.inc1)}${r.age.young!=null&&r.age.vet!=null&&Math.abs(r.age.young-r.age.vet)>.08?(r.age.young>r.age.vet?' · strongest for young':' · strongest for vets'):''}</span></li>`).join('')}</ol>${dn.length?`<div class="pos" style="margin-top:4px">Regression flags: ${dn.map(r=>esc(r.label)+' ('+sg(r.inc1)+')').join(', ')}</div>`:''}</div>`}).join('')+'</div>';
+ const A=R.aging;document.getElementById('resAge').innerHTML=pos4.map(P=>{const a=A[P];const mine=D.aging[P];const ages=Object.keys(a.curve).map(Number).filter(x=>x>=21&&x<=35);
+  return`<div style="margin-bottom:12px"><b>${P}</b> · 27-season peak <b>${a.peak}</b>, down 15%+ by <b>${a.dec??'—'}</b> · your study: peak ${a.mine_peak}, regression ${a.mine_dec}<div class="scroll"><table><thead><tr><th>Age</th>${ages.map(x=>`<th class="r">${x}</th>`).join('')}</tr></thead><tbody><tr><td>27 seasons (% of peak)</td>${ages.map(x=>`<td class="r">${Math.max(0,Math.round((1+a.curve[x])*100))}</td>`).join('')}</tr><tr><td>Your study</td>${ages.map(x=>{const v=Array.isArray(mine.curve)?mine.curve[x-21]:mine.curve[x];return`<td class="r">${v!=null?Math.round(v*100):'–'}</td>`}).join('')}</tr></tbody></table></div><div class="pos">What peaks when: ${Object.values(a.components).sort((x,y)=>x.peak-y.peak).map(c=>esc(c.label)+' '+c.peak).join(' · ')}</div></div>`}).join('')+'<p class="note">27-season curve = delta method on every fantasy-relevant player 1999–2025 (each player compared with himself year to year, weighted by games). Your study follows the 2015–20 classes from their own peak, so its percentages run lower; the timing is what to compare. Efficiency stats peak early and volume stats peak late: players hold value by earning more work after their per-touch efficiency has already started to slide.</p>';
+ const I=R.injuries;document.getElementById('resInj').innerHTML=pos4.map(P=>`<div style="margin-bottom:10px"><b>${P}</b><div class="pos">Next-season PPG vs expected (from this season's PPG and age), by weeks missed: ${I[P].by_weeks.map(b=>`${esc(b.bucket)} ${b.res>0?'+':''}${b.res} (n ${b.n})`).join(' · ')}</div>${I[P].by_part.length?`<div class="pos">By injury (3+ weeks out): ${I[P].by_part.map(b=>`${esc(b.part)} ${b.res>0?'+':''}${b.res} (n ${b.n})`).join(' · ')}</div>`:''}</div>`).join('')+'<p class="note">2012–2025. Positive = scored more than expected the next season. Long absences hurt WRs and TEs the next year far more than RBs. The trade model gets weeks missed, injury type, injury history and depth-chart competition as inputs, so it learns these effects per player instead of applying a flat penalty.</p>';
+ const B=D.bt6||{};const imp=D.importance||{};document.getElementById('resModel').innerHTML=`<p class="note" style="margin-top:0">Projected PPG for each of the next four seasons = <b>Rate</b> (points per full game of snaps) × <b>Role</b> (share of snaps in healthy weeks; 0 if out of the league). It averages two learned models that share the same role inputs: today's depth chart, his snap share in weeks the team's regular starters all played (and in weeks they didn't), his top same-position rival's healthy role, injury status and weeks out, how long he and his rival have been out, and both players' contracts (cap %, guarantees, years left, including whether the rival's deal is expiring or he's aging out). One adds every deep stat above with 2013+ coverage; the other sticks to usage. Both are trained on every 2013–2025 player-season as it looked at Week 11 and at season's end. Trade value = projected points over your lineup's replacement starter for 2027–30, each later year discounted, mapped onto KTC's 0–10,000 scale by rank.</p><div class="scroll"><table><thead><tr><th>Backtest (train ≤2018, test 2019–21 at Week 11)</th><th class="r">Players</th><th class="r">Just PPG</th><th class="r">Previous model</th><th class="r">Usage + role model</th><th class="r">Deep-stat model</th><th class="r"><b>Averaged (used)</b></th><th class="r">Vets 28+</th></tr></thead><tbody>${Object.entries(B).map(([h,b])=>`<tr><td>${h} season${h>1?'s':''} ahead</td><td class="r">${b.n}</td><td class="r">${b.naive_rho}</td><td class="r">${b.old_rho}</td><td class="r">${b.compact_rho}</td><td class="r">${b.deep_rho}</td><td class="r"><b>${b.ens_rho}</b></td><td class="r">${b.ens_vet}</td></tr>`).join('')}</tbody></table></div><p class="note">Rank correlation with what players actually scored per healthy week. What the deep model leans on most (drop in accuracy when the input is scrambled): ${Object.entries(imp).slice(0,14).map(([k,v])=>esc(FLAB[k]||LAB[k]||k)).join(' · ')}.</p>`}
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));for(const v of['v26','v27','vtr','vkt','vout','vres'])document.getElementById(v).classList.toggle('hide',v!==t.dataset.v)});
+fetch('data.json').then(r=>r.json()).then(data=>{D=data;byId=new Map(D.players.map(p=>[p.id,p]));W0=D.weights;W=JSON.parse(JSON.stringify(W0));try{const s=JSON.parse(localStorage.getItem('mbW2')||'null');if(s)W=s}catch(e){}
+ rescore();document.getElementById('asof').textContent=`Stats through Week ${D.lastweek} · Sleeper rosters and Week 12 projections read ${D.asof} · ${D.players.length} qualified players (4+ games)`;document.getElementById('lw').textContent=D.lastweek;
+ document.getElementById('lgStrip').innerHTML=D.leagues.map(L=>`<a href="#L${esc(L.id)}"><b>${esc(L.rec)}</b>${esc(L.name.replace(' 2026',''))}${L.winp!=null?' · '+L.winp+'%':''}</a>`).join('');
+ renderKey();wire('A');wire('B');trInit();const closeBD=()=>document.getElementById('bdWrap').classList.add('hide');document.getElementById('bdX').onclick=closeBD;document.getElementById('bdBack').onclick=closeBD;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBD()});
+ document.getElementById('bt').innerHTML='<thead><tr><th>Backtest: trained on ≤2019, tested on 2020–22 as of Week 11</th><th class="r">Player-seasons</th><th class="r">Error (PPG)</th><th class="r">Rank corr.</th><th class="r">Just use his PPG</th><th class="r">Yr 1–2 players</th><th class="r">Yr 1–2, just PPG</th></tr></thead><tbody>'+Object.entries(D.bt5).map(([h,b])=>`<tr><td>${h} season${h>1?'s':''} ahead</td><td class="r">${b.n}</td><td class="r">${b.mae}</td><td class="r"><b>${b.rho}</b></td><td class="r">${b.naive_rho}</td><td class="r"><b>${b.young_rho}</b></td><td class="r">${b.young_naive}</td></tr>`).join('')+'</tbody>';
+ const syncDP=()=>{const g=id=>document.getElementById(id);g('vmS').value=DP.vm;g('discR').value=DP.disc;g('discv').textContent='×'+(DP.disc/100).toFixed(2);g('dcR').value=DP.dc;g('hsR').value=DP.hs;g('talR').value=DP.tal;g('horR').value=DP.hor;g('trR').value=DP.tr;const L=parseLU(DP.fmt);g('fmtS').innerHTML='<option value="">Custom</option>'+Object.entries(PRESET).map(([k,v])=>`<option value="${v}">${k}</option>`).join('');g('fmtS').value=Object.values(PRESET).includes(DP.fmt)?DP.fmt:'';g('luBox').innerHTML=[['T','Teams'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE'],['FX','FLEX (W/R/T)'],['SF','Superflex']].map(([k,t])=>`<label class="lu">${t}<input type="number" min="${k==='T'?4:0}" max="${k==='T'?16:4}" value="${L[k]}" data-k="${k}" aria-label="${t} slots"></label>`).join('');g('luBox').querySelectorAll('input').forEach(i=>i.onchange=e=>{const L2=parseLU(DP.fmt);L2[e.target.dataset.k]=Math.max(0,+e.target.value||0);DP.fmt=[L2.T,L2.QB,L2.RB,L2.WR,L2.TE,L2.FX,L2.SF].join('|');onDP()});g('pwR').value=DP.pw;g('pkR').value=DP.pk;g('pkv').textContent=DP.pk+' g';g('qbR').value=DP.qbm;g('qbv').textContent=(DP.qbm/100).toFixed(2)+'×';g('pwv').textContent=DP.pw+'%';g('akR').value=DP.ak;g('dwR').value=DP.dw;g('akv').textContent=(DP.ak/10).toFixed(1)+'×';g('dwv').textContent='−'+DP.dw+'%';g('tepB').setAttribute('aria-pressed',DP.tep);g('tepB').textContent=DP.tep?'On':'Off';
+  g('dcv').textContent=DP.dc+'%';g('hsv').textContent=DP.hs+'%';g('trv').textContent=DP.tr+'%';g('talv').textContent=DP.tal+' / '+(100-DP.tal);g('horv').textContent=DP.hor;const T=vorTable(DP.fmt,DP.tep);g('replv').textContent=`QB${T.idx.QB+1} ${fm(T.repl.QB)} · RB${T.idx.RB+1} ${fm(T.repl.RB)} · WR${T.idx.WR+1} ${fm(T.repl.WR)} · TE${T.idx.TE+1} ${fm(T.repl.TE)} PPG`};syncDP();
+ window.addEventListener('mbov',()=>{for(const k in MEDR)delete MEDR[k];for(const k in PC)delete PC[k];onDP()});
+ const onDP=()=>{for(const k in KMC)delete KMC[k];for(const k in KTCACHE)delete KTCACHE[k];for(const k in PICKC)delete PICKC[k];try{localStorage.setItem('mbDP11',JSON.stringify(DP))}catch(e){}syncDP();rescore();renderLab('B');renderLeagues();trRender();try{ktRender();ouRender()}catch(e){}};
+ const bind=(id,k)=>document.getElementById(id).oninput=e=>{DP[k]=+e.target.value;onDP()};bind('dcR','dc');bind('hsR','hs');bind('talR','tal');bind('horR','hor');bind('trR','tr');bind('pwR','pw');bind('pkR','pk');bind('qbR','qbm');bind('akR','ak');bind('dwR','dw');
+ document.getElementById('vmS').onchange=e=>{DP.vm=e.target.value;onDP()};document.getElementById('discR').oninput=e=>{DP.disc=+e.target.value;onDP()};
+ document.getElementById('fmtS').onchange=e=>{if(e.target.value){DP.fmt=e.target.value;onDP()}};document.getElementById('tepB').onclick=()=>{DP.tep=!DP.tep;onDP()};document.getElementById('resetDP').onclick=()=>{DP={...DP0};onDP()};renderW();document.getElementById('resetW').onclick=()=>{W=JSON.parse(JSON.stringify(W0));try{localStorage.removeItem('mbW2')}catch(e){}rescore();renderW();renderAll()};
+ ktInit();resRender();document.getElementById('resLess').onclick=e=>{RS0.less=!RS0.less;e.target.setAttribute('aria-pressed',RS0.less);resRender()};renderAll();renderTeam();renderSwaps();segs(document.getElementById('gridPos'),['QB','RB','WR','TE'],gpos,o=>{gpos=o;renderGrid()});renderGrid();renderSurv();
+ bars('cap',[['Round 1',55.8],['Round 2',30],['Round 3',10.9],['Round 4',2.3],['Round 5',7.5],['Rounds 6–7',0]],60);bars('hsr',[['3 seasons',41],['4 seasons',17],['5 seasons',15]],60);
+}).catch(e=>{console.error(e.stack);document.getElementById('asof').textContent='Data failed to load: '+e.message});
+}
+</script>
+
+<div id="pb" class="pb" hidden role="dialog" aria-modal="true" aria-label="Moneyball Playbook"><div class="pb-in"><button type="button" class="pb-x" id="pbClose" aria-label="Close the playbook">✕</button><div class="pb-body" id="pbBody">Loading…</div></div></div>
+<style>
+header .wrap{position:relative}
+.pb-btn{position:absolute;top:0;right:0;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--mute);font:600 13px system-ui,sans-serif;cursor:pointer}
+.pb-btn:hover{color:var(--ink);border-color:var(--sky)}
+.pb{position:fixed;inset:0;z-index:999;background:rgba(3,8,16,.72);display:flex;justify-content:center;align-items:flex-start;padding:4vh 12px}
+.pb[hidden]{display:none}
+.pb-in{position:relative;width:min(820px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px 30px;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.pb-x{position:sticky;top:0;float:right;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px;cursor:pointer}
+.pb-body{font:15.5px/1.6 system-ui,sans-serif}
+.pb-body h1{font-size:24px;margin:0 40px 4px 0;color:var(--ink)}.pb-body h2{font-size:19px;margin:26px 0 8px;color:var(--acc)}.pb-body h3{font-size:16px;margin:18px 0 6px;color:var(--sky)}
+.pb-body .pb-date{color:var(--mute);margin:0 0 10px}
+.pb-body li{margin:4px 0}.pb-body strong{color:#fff}
+.pb-tw{overflow-x:auto}.pb-body table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}.pb-body th,.pb-body td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}.pb-body th{color:var(--mute)}
+.pb-src{color:var(--mute);font-size:13.5px}
+</style>
+<script>
+(function(){var pb=document.getElementById('pb'),body=document.getElementById('pbBody'),got=false,last=null;
+function open(){last=document.activeElement;pb.hidden=false;document.body.style.overflow='hidden';document.getElementById('pbClose').focus();
+ if(!got){fetch('playbook.html').then(function(r){return r.text()}).then(function(t){body.innerHTML=t;got=true}).catch(function(){body.textContent='Could not load the playbook.'})}}
+function close(){pb.hidden=true;document.body.style.overflow='';if(last)last.focus()}
+document.getElementById('pbOpen').onclick=open;document.getElementById('pbClose').onclick=close;
+pb.addEventListener('click',function(e){if(e.target===pb)close()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pb.hidden)close()});})();
+</script>
+</body>
+</html>
