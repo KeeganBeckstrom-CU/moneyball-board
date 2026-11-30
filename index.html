@@ -110,6 +110,7 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
 </head>
 <body>
 <header><div class="wrap">
+  <a href="https://keeganbeckstrom-cu.github.io/fantasy-hub/" style="display:inline-block;margin-bottom:8px;color:var(--mute);text-decoration:none;font:600 13px system-ui,sans-serif">‹ Fantasy HQ</a>
   <button type="button" id="pbOpen" class="pb-btn" aria-haspopup="dialog">📘 Playbook</button>
   <h1>Moneyball Fantasy Board</h1>
   <p class="sub" id="asof"></p>
@@ -703,7 +704,7 @@ function open(){last=document.activeElement;pb.hidden=false;document.body.style.
  if(!got){fetch('playbook.html').then(function(r){return r.text()}).then(function(t){body.innerHTML=t;got=true}).catch(function(){body.textContent='Could not load the playbook.'})}}
 function close(){pb.hidden=true;document.body.style.overflow='';if(last)last.focus()}
 document.getElementById('pbOpen').onclick=open;document.getElementById('pbClose').onclick=close;
-pb.addEventListener('click',function(e){if(e.target===pb)close()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pb.hidden)close()});})();
+pb.addEventListener('click',function(e){if(e.target===pb)close()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pb.hidden)close()});if(location.hash==='#playbook')open();})();
 </script>
 </body>
 </html>
