@@ -1048,7 +1048,7 @@ function why(p){const x=p.x||{};const out=[];const r=p.role||{};
  else{const z=x.zp;out.push(`Scored <b>${p.ppg} PPG</b> in ${p.b} (${z>=1.5?'elite':z>=.5?'above the average starter':z>=-.5?'about an average starter':'below the average starter'} at ${p.pos}).`);
   const es=(p.est||[]).filter(e=>e[2]!=null&&e[3]).map(e=>[e[0],e[2],e[2]*e[3]]).sort((a,b)=>b[2]-a[2]);
   const up=es.filter(e=>e[2]>0).slice(0,2),dn=es.filter(e=>e[2]<0).slice(-1);
-  const hl=e=>`${e[1]>0?'high':'low'} ${E(e[0]).toLowerCase()} (${e[1]>0?'+':''}${e[1].toFixed(1)}σ)`;if(up.length)out.push(`Helping him: ${up.map(hl).join(', ')}.`);
+  const hl=e=>`${e[1]>0?'high':'low'} ${E(e[0])} (${e[1]>0?'+':''}${e[1].toFixed(1)}σ)`;if(up.length)out.push(`Helping him: ${up.map(hl).join(', ')}.`);
   if(dn.length)out.push(`Working against him: ${hl(dn[0])}, which historically fades the next year.`)}
  const a=p.age,AG={QB:[25,32],RB:[24,27],WR:[24,28],TE:[25,29]}[p.pos];out.push(a<=AG[0]?`Age ${a}: still on the way up.`:a<=AG[1]?`Age ${a}: in his prime window.`:`Age ${a}: past the ${p.pos} peak, so later years drop.`);
  const s0=p._s[0];if(s0.src==='you')out.push(`Using the role you set (${pc(s0.role)} of snaps).`);else if(r.depth)out.push(`Depth chart #${r.depth}${r.rival?`, top rival ${E(r.rival)} (${pc(r.rv_role)})`:''}: projected ${pc(s0.role)} of snaps in 2027.`);
