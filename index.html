@@ -115,11 +115,72 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
   <h1>Moneyball Fantasy Board</h1>
   <p class="sub" id="asof"></p>
   <div class="lg" id="lgStrip"></div>
-  <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-v="v26">Rest of 2026</button><button class="tab" role="tab" aria-selected="false" data-v="v27">2027 / Dynasty</button><button class="tab" role="tab" aria-selected="false" data-v="vtr">Trade calculator</button><button class="tab" role="tab" aria-selected="false" data-v="vkt">Model vs KTC</button><button class="tab" role="tab" aria-selected="false" data-v="vout">Outliers</button><button class="tab" role="tab" aria-selected="false" data-v="vres">Research</button><button class="tab" role="tab" aria-selected="false" data-v="vtv">True Value</button><button class="tab" role="tab" aria-selected="false" data-v="vvp">Value+</button><button class="tab" role="tab" aria-selected="false" data-v="vbt">Model test</button></div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-v="vrk">Rankings</button><button class="tab" role="tab" aria-selected="false" data-v="v26">This season</button><button class="tab" role="tab" aria-selected="false" data-v="vtr">Trade</button><button class="tab" role="tab" aria-selected="false" data-v="more" aria-haspopup="dialog">More ▾</button></div>
 </div></header>
 
 <main>
-<div id="v26">
+<div id="vrk">
+<section><div class="wrap rk">
+  <div class="rk-top">
+    <select id="rkFmt" aria-label="League"></select>
+    <div class="seg" id="rkMode"></div>
+  </div>
+  <div class="rk-top">
+    <div class="seg" id="rkPos"></div>
+    <input type="search" id="rkQ" placeholder="Search" aria-label="Search players">
+    <button class="btn" id="rkMine" aria-pressed="false">Mine</button>
+  </div>
+  <p class="rk-cap" id="rkCap"></p>
+  <ol class="rk-list" id="rkList"></ol>
+  <button class="btn rk-more" id="rkMore">Show more</button>
+  <p class="rk-cap" id="rkFoot"></p>
+</div></section>
+</div>
+<div id="rkSheet" class="pb" hidden role="dialog" aria-modal="true" aria-label="Player details"><div class="pb-in rk-in"><button type="button" class="pb-x" id="rkX" aria-label="Close">✕</button><div id="rkBody"></div></div></div>
+<div id="moreSheet" class="pb" hidden role="dialog" aria-modal="true" aria-label="More views"><div class="pb-in rk-in"><button type="button" class="pb-x" id="moreX" aria-label="Close">✕</button>
+  <h2 style="margin:0 40px 6px 0">More</h2>
+  <div class="more-list">
+    <button data-go="vtv"><b>Full rankings table</b><span>Every column: formula inputs, role & health, market, the full formula</span></button>
+    <button data-go="vvp"><b>Value+ (next season)</b><span>The 2027 score and every stat's stickiness, edge and weight</span></button>
+    <button data-go="vbt"><b>Model test</b><span>Value+ vs last year's PPG, 2021–25 top 100s</span></button>
+    <button data-go="vkt"><b>Model vs KTC</b><span>Where the old trade model and the market disagree</span></button>
+    <button data-go="vout"><b>Outliers</b><span>Biggest model-vs-market gaps and role checks</span></button>
+    <button data-go="vres"><b>Research</b><span>What predicts fantasy points, aging, injuries</span></button>
+    <button data-go="v27"><b>Old dynasty board</b><span>The original 2027 / Dynasty lab and sliders</span></button>
+  </div>
+</div></div>
+<style>
+.rk{max-width:760px}
+.rk-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.rk-top select{flex:1 1 220px;min-height:42px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font:600 14px Inter,system-ui,sans-serif}
+.rk-top input[type=search]{flex:1 1 120px;min-height:42px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 12px;font:15px Inter,system-ui,sans-serif}
+.rk-cap{color:var(--mute);font-size:13px;margin:6px 2px}
+.rk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rk-row{display:grid;grid-template-columns:38px 1fr auto auto;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;min-height:56px}
+.rk-row:hover,.rk-row:focus-visible{border-color:var(--sky);outline:none}
+.rk-n{font:700 20px Outfit,Inter,sans-serif;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums}
+.rk-nm{font-weight:700;font-size:16px;line-height:1.2}
+.rk-sub{font-size:12px;color:var(--mute);margin-top:2px}
+.rk-pr{font-size:11px;font-weight:700;color:var(--sky);background:var(--panel2);border-radius:6px;padding:1px 6px;margin-left:6px}
+.rk-sc{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.rk-sc b{font:700 20px Outfit,Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:48px;text-align:center;border-radius:8px;padding:2px 8px}
+.rk-flag{font-size:11px;font-weight:700}
+.rk-more{width:100%;margin-top:8px;min-height:44px}
+.rk-in{width:min(640px,100%)}
+.more-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.more-list button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font:15px Inter,system-ui,sans-serif;cursor:pointer;min-height:56px}
+.more-list button:hover{border-color:var(--sky)}.more-list span{color:var(--mute);font-size:13px}
+.sh-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.sh-kpi div{background:var(--panel2);border-radius:10px;padding:7px 8px;text-align:center}.sh-kpi span{display:block;font-size:11px;color:var(--mute)}.sh-kpi b{font:700 20px Outfit,Inter,sans-serif}
+.sh-yrs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sh-yrs div{background:var(--panel2);border-radius:10px;padding:8px;text-align:center;font-size:13px}.sh-yrs b{display:block;font-size:18px}
+.sh-why li{margin:3px 0}
+.sh-roles{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sh-roles button{min-height:40px}
+details.sh-full{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}details.sh-full summary{cursor:pointer;font-weight:700;color:var(--sky);min-height:36px;display:flex;align-items:center}
+@media(max-width:520px){.rk-row{grid-template-columns:30px 1fr auto;gap:8px;padding:8px 10px}.rk-spark{display:none}.rk-n{font-size:17px}.sh-kpi{grid-template-columns:repeat(2,1fr)}.sh-yrs{grid-template-columns:repeat(2,1fr)}}
+</style>
+<div id="v26" class="hide">
 <section><div class="wrap">
   <h2>Stat lab</h2>
   <p class="note">Hover any column header for its definition, or open the stat key below. Cell shade = percentile within position (brighter = better; for drops, pressure and sack rate, lower is shaded better). Routes are estimated as snaps × team dropback rate. First-read, catchable, contested, drop and screen data come from FTN charting. Separation, cushion, YAC over expected, NGS RYOE, time to throw and aggressiveness come from Next Gen Stats (qualified players only). Broken tackles, yards before/after contact, pressure and bad throws come from PFR.</p>
@@ -710,7 +771,7 @@ function resRender(){const R=D.research;if(!R)return;const pos=RS0.pos;const st=
  const I=R.injuries;document.getElementById('resInj').innerHTML=pos4.map(P=>`<div style="margin-bottom:10px"><b>${P}</b><div class="pos">Next-season PPG vs expected (from this season's PPG and age), by weeks missed: ${I[P].by_weeks.map(b=>`${esc(b.bucket)} ${b.res>0?'+':''}${b.res} (n ${b.n})`).join(' · ')}</div>${I[P].by_part.length?`<div class="pos">By injury (3+ weeks out): ${I[P].by_part.map(b=>`${esc(b.part)} ${b.res>0?'+':''}${b.res} (n ${b.n})`).join(' · ')}</div>`:''}</div>`).join('')+'<p class="note">2012–2025. Positive = scored more than expected the next season. Long absences hurt WRs and TEs the next year far more than RBs. The trade model gets weeks missed, injury type, injury history and depth-chart competition as inputs, so it learns these effects per player instead of applying a flat penalty.</p>';
  const B=D.bt6||{};const imp=D.importance||{};document.getElementById('resModel').innerHTML=`<p class="note" style="margin-top:0">Projected PPG for each of the next four seasons = <b>Rate</b> (points per full game of snaps) × <b>Role</b> (share of snaps in healthy weeks; 0 if out of the league). It averages two learned models that share the same role inputs: today's depth chart, his snap share in weeks the team's regular starters all played (and in weeks they didn't), his top same-position rival's healthy role, injury status and weeks out, how long he and his rival have been out, and both players' contracts (cap %, guarantees, years left, including whether the rival's deal is expiring or he's aging out). One adds every deep stat above with 2013+ coverage; the other sticks to usage. Both are trained on every 2013–2025 player-season as it looked at Week 11 and at season's end. Trade value = projected points over your lineup's replacement starter for 2027–30, each later year discounted, mapped onto KTC's 0–10,000 scale by rank.</p><div class="scroll"><table><thead><tr><th>Backtest (train ≤2018, test 2019–21 at Week 11)</th><th class="r">Players</th><th class="r">Just PPG</th><th class="r">Previous model</th><th class="r">Usage + role model</th><th class="r">Deep-stat model</th><th class="r"><b>Averaged (used)</b></th><th class="r">Vets 28+</th></tr></thead><tbody>${Object.entries(B).map(([h,b])=>`<tr><td>${h} season${h>1?'s':''} ahead</td><td class="r">${b.n}</td><td class="r">${b.naive_rho}</td><td class="r">${b.old_rho}</td><td class="r">${b.compact_rho}</td><td class="r">${b.deep_rho}</td><td class="r"><b>${b.ens_rho}</b></td><td class="r">${b.ens_vet}</td></tr>`).join('')}</tbody></table></div><p class="note">Rank correlation with what players actually scored per healthy week. What the deep model leans on most (drop in accuracy when the input is scrambled): ${Object.entries(imp).slice(0,14).map(([k,v])=>esc(FLAB[k]||LAB[k]||k)).join(' · ')}.</p>`}
 
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));for(const v of['v26','v27','vtr','vkt','vout','vres','vtv','vvp','vbt'])document.getElementById(v).classList.toggle('hide',v!==t.dataset.v)});
+
 fetch('data.json').then(r=>r.json()).then(data=>{D=data;try{mbOverlay(D)}catch(e){console.error(e)}byId=new Map(D.players.map(p=>[p.id,p]));W0=D.weights;W=JSON.parse(JSON.stringify(W0));try{const s=JSON.parse(localStorage.getItem('mbW2')||'null');if(s)W=s}catch(e){}
  rescore();document.getElementById('asof').textContent=`Stats through Week ${D.lastweek} · Sleeper rosters and Week 12 projections read ${D.asof} · ${D.players.length} qualified players (4+ games)`;document.getElementById('lw').textContent=D.lastweek;try{mbLiveUI(D)}catch(e){console.error(e)}
  document.getElementById('lgStrip').innerHTML=D.leagues.map(L=>`<a href="#L${esc(L.id)}"><b>${esc(L.rec)}</b>${esc(L.name.replace(' 2026',''))}${L.winp!=null?' · '+L.winp+'%':''}</a>`).join('');
@@ -813,7 +874,7 @@ fetch('valueplus.json').then(r=>r.json()).then(d=>{V=d;
  $('vpIntro').innerHTML=`An OPS+-style score built from your Research tab. Start with what a player scores now, add the advanced stats that have shown real edge for predicting next season, adjust for age group, and scale so <b>100 = an average NFL starter at his position</b>. Built from every QB/RB/WR/TE season since 2006 (${n.toLocaleString()} player-seasons with 6+ games in back-to-back years), as of ${E(V.asof)}. Data: nflverse play-by-play, Next Gen Stats (2016+), PFR advanced (2018+), snap counts (2012+), Vegas lines; xFP computed from play-by-play.`;
  $('vpQ').oninput=e=>{S.q=e.target.value;vpRender()};$('vpMine').onclick=e=>{S.mine=!S.mine;e.target.setAttribute('aria-pressed',S.mine);vpRender()};
  vpRender();btRender()}).catch(e=>{$('vpIntro').textContent='Value+ data failed to load: '+e.message});
-document.querySelectorAll('.tab[data-v="vvp"]').forEach(t=>t.addEventListener('click',()=>vpRender()));
+window.addEventListener('mbview',e=>{if(e.detail==='vvp')vpRender()});
 })();
 </script>
 <script>
@@ -885,9 +946,9 @@ function tvRender(){if(!T)return;
  $('tvTbl').querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>detail(b.dataset.tv));
  const r0=R.repl[0];
  $('tvFoot').innerHTML=`${rows.length} players${rows.length>350?' (showing 350)':''}. Tap a name for his full breakdown and to set his role. ${T.years[0]} replacement level here: QB ${r0.QB.toFixed(1)} · RB ${r0.RB.toFixed(1)} · WR ${r0.WR.toFixed(1)} · TE ${r0.TE.toFixed(1)} PPG. <b>Dynasty Value+</b>: 100 = average of the ${R.nS} starters in this league. <b>Role</b> = projected snap share 2027–30 vs a full-time starter at his position (A 95%+, B 80%+, C 60%+, D 40%+). <b>Health</b> = projected games per season (A 14.5+, B 12.5+, C 10.5+, D 8+), from availability and the chance he's still in the league. Role source: ✎ you, <span class="pos">dc</span> the board's depth-chart model, <span class="pos">m</span> this model. <b>vs KTC</b> = KTC rank − our rank.`;
- tvForm();tvBt();if(S.open)detail(S.open,true)}
+ tvForm();tvBt();if(S.open)detail(S.open,true);rkRender(R)}
 
-function detail(id,keep){const p=T.players.find(x=>x.id===id);if(!p)return;S.open=id;const w=$('tvDet');w.classList.remove('hide');const c=T.coef[p.pos],x=p.x;
+function detail(id,keep,target,bare){const p=T.players.find(x=>x.id===id);if(!p)return;const w=target||$('tvDet');if(!target){S.open=id;w.classList.remove('hide')}const c=T.coef[p.pos],x=p.x;
  const terms=(cols,coef,vals)=>cols.map((l,i)=>`<tr><td>${E(l)}</td><td class="r">${vals[i]==null?'–':(+vals[i]).toFixed(3)}</td><td class="r">${sg(coef[i],3)}</td><td class="r"><b>${vals[i]==null?'–':sg(coef[i]*vals[i],2)}</b></td></tr>`).join('');
  let form='';
  if(x&&p.b){const h=CUR_H(p);const a=x.age-27;const e=h===1?x.e1:x.e2;
@@ -902,19 +963,19 @@ function detail(id,keep){const p=T.players.find(x=>x.id===id);if(!p)return;S.ope
  const est=(p.est||[]).filter(e=>e[3]!==undefined);
  const edge=est.length?`<h3 style="margin:12px 0 4px">Edge score inputs</h3><div class="scroll"><table><thead><tr><th>Stat</th><th class="r">His value</th><th class="r">z vs starters</th><th class="r">Weight (his age group)</th><th class="r">Pushes score</th></tr></thead><tbody>${est.map(e=>`<tr><td>${E(e[0])}</td><td class="r">${e[1]==null?'–':e[1]}</td><td class="r">${sg(e[2])}</td><td class="r">${sg(e[3],3)}</td><td class="r">${e[2]==null?'skipped':sg(e[2]*e[3],3)}</td></tr>`).join('')}</tbody></table></div><p class="note">Edge score = Σ(weight × z) ÷ Σ|weight| over the stats he has = <b>${sg(x.e1)}</b> (2-year version ${sg(x.e2)}). PPG z = <b>${sg(x.zp)}</b> (${x.bppg} PPG vs starters).</p>`:'';
  const r=p.role||{};const RPx=RP();
- w.innerHTML=`<div class="card" style="border-color:var(--sky)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3 style="margin:0">${E(p.n)} <span class="pos">${E(p.pos)}${p._pr} · #${p._r} overall · ${E(p.tm||'FA')} · age ${p.age}</span></h3>
+ w.innerHTML=`<div class="${bare?'':'card'}" style="${bare?'':'border-color:var(--sky)'}">${bare?'':`<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3 style="margin:0">${E(p.n)} <span class="pos">${E(p.pos)}${p._pr} · #${p._r} overall · ${E(p.tm||'FA')} · age ${p.age}</span></h3>
  <div class="pos">${p.role?`Depth chart #${r.depth??'–'} · rival ${E(r.rival||'–')} (${pc(r.rv_role)} of snaps) · ${r.hurt?`<span style="color:var(--acc)">${E(r.inj_part||r.status)}${r.inj_w?', '+r.inj_w+' wk out':''}</span>`:E(r.status||'')} · snaps with starters healthy ${pc(r.share_full)}`:'Not on the board yet'}${x?` · contract ${x.yl} yr left, ${x.cap}% of cap`:''}</div></div>
  <button class="btn" id="tvDetX" aria-label="Close">✕</button></div>
  <div class="kpis" style="margin-top:8px"><div><span>True Value</span><b>${Math.round(p._v)}</b></div><div><span>Dynasty Value+</span><b>${p._vp}</b></div><div><span>KTC rank</span><b>${p._kr?'#'+p._kr:'–'}</b></div><div><span>1-yr Value+</span><b>${p.vp??'–'}</b></div></div>
  <div class="controls" style="margin:8px 0 0"><span class="note" style="margin:0">His role 2027–30:</span><button class="btn" data-rl="starter">Starter (${pc(RPx.starter[p.pos])})</button><button class="btn" data-rl="committee">Committee (${pc(RPx.committee[p.pos])})</button><button class="btn" data-rl="backup">Backup (${pc(RPx.backup[p.pos])})</button><button class="btn" data-rl="reset">Use the model</button></div>
- <p class="note" style="margin:4px 0 0">Saved in this browser and shared with every tab on the board (same as the role buttons in the player pop-up).</p>
+ <p class="note" style="margin:4px 0 0">Saved in this browser and shared with every tab on the board (same as the role buttons in the player pop-up).</p>`}
  <div class="scroll"><table style="margin-top:8px"><thead><tr><th>Season</th><th class="r">Model PPG</th><th class="r">Model role</th><th class="r">Role used</th><th class="r">PPG used</th><th class="r">Availability</th><th class="r">Still in league</th><th class="r">Games</th><th class="r">Replacement</th><th class="r">Season value</th><th class="r">× discount</th></tr></thead><tbody>
  ${p._s.map((s,h)=>`<tr><td>${T.years[h]}</td><td class="r">${s.base.toFixed(1)}</td><td class="r">${pc(s.rh)}</td><td class="r">${pc(s.role)} ${srcMark(s)}</td><td class="r"><b>${s.ppg.toFixed(1)}</b>${s.f!==1?` <span class="pos">×${s.f.toFixed(2)}</span>`:''}</td><td class="r">${pc(s.av)}</td><td class="r">${pc(s.st)}</td><td class="r"><b>${s.g.toFixed(1)}</b></td><td class="r">${s.repl.toFixed(1)}</td><td class="r">${Math.round(s.val)}</td><td class="r">${Math.pow(S.disc,h).toFixed(2)}</td></tr>`).join('')}
  <tr><td colspan="9"><b>True Value</b> = Σ season value × discount</td><td></td><td class="r"><b>${Math.round(p._v)}</b></td></tr></tbody></table></div>
  <p class="note">Season value = games × (PPG used − replacement), soft-floored. PPG used = model PPG × (role used ÷ model role), so the model's PPG is scaled up or down when the depth chart, or you, see a different role than history would expect.</p>${form}${edge}</div>`;
- $('tvDetX').onclick=()=>{w.classList.add('hide');S.open=null};
+ if(!bare)$('tvDetX').onclick=()=>{w.classList.add('hide');S.open=null};
  w.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{const k=b.dataset.rl;if(k==='reset')MBX.setOV(p.id,null);else{const v=RP()[k][p.pos];MBX.setOV(p.id,{1:v,2:v,3:v,4:v})}});
- if(!keep&&w.scrollIntoView)w.scrollIntoView({behavior:'smooth',block:'start'})}
+ if(!keep&&!target&&w.scrollIntoView)w.scrollIntoView({behavior:'smooth',block:'start'})}
 const CUR_H=p=>T.years[0]-p.b;
 
 function tvForm(){const c=T.coef[S.fpos];const fs=(T.formula_stats||{})[S.fpos]||[];
@@ -946,9 +1007,12 @@ function tvBt(){const B=T.bt;
 function fmtOpts(){const el=$('tvFmt');const o=[];
  try{const D=MBX.getD();(D.leagues||[]).slice().sort((a,b)=>(a.kind==='dynasty'?0:1)-(b.kind==='dynasty'?0:1)).forEach(L=>o.push([`L:${L.id}`,`${L.name} (${L.fmt})`,MBX.fmtOf(L),MBX.tepOf(L)]))}catch(e){}
  try{Object.entries(MBX.PRESET).forEach(([k,v])=>o.push([`P:${v}`,k,v,false]))}catch(e){o.push(['P:10|1|2|2|1|2|1','10-team Superflex','10|1|2|2|1|2|1',false])}
- el.innerHTML=o.map(x=>`<option value="${E(x[0])}">${E(x[1])}</option>`).join('');
+ const opts=o.map(x=>`<option value="${E(x[0])}">${E(x[1])}</option>`).join('');el.innerHTML=opts;const el2=$('rkFmt');if(el2){el2.innerHTML=o.map(x=>`<option value="${E(x[0])}">${E(x[1].replace(/ \((.*)\)$/,' · $1'))}</option>`).join('')}
+ if(!S.fmt){try{const f=localStorage.getItem('mbFmt');const x=o.find(z=>z[0]===f);if(x){S.fmt=x[0];S.lu=x[2];S.tep=x[3]}}catch(e){}}
  if((!S.fmt||!o.some(z=>z[0]===S.fmt))&&o.length){S.fmt=o[0][0];S.lu=o[0][2];S.tep=o[0][3]}el.value=S.fmt;$('tvTep').setAttribute('aria-pressed',S.tep);
- el.onchange=()=>{const x=o.find(z=>z[0]===el.value);S.fmt=x[0];S.lu=x[2];S.tep=x[3];$('tvTep').setAttribute('aria-pressed',S.tep);tvRender()}}
+ if(el2)el2.value=S.fmt;
+ const pick=v=>{const x=o.find(z=>z[0]===v);S.fmt=x[0];S.lu=x[2];S.tep=x[3];$('tvTep').setAttribute('aria-pressed',S.tep);el.value=S.fmt;if(el2)el2.value=S.fmt;try{localStorage.setItem('mbFmt',S.fmt)}catch(e){}tvRender()};
+ el.onchange=()=>pick(el.value);if(el2)el2.onchange=()=>pick(el2.value)}
 
 fetch('dynasty.json').then(r=>r.json()).then(d=>{T=d;
  $('tvIntro').innerHTML=`Ranks every QB, RB, WR and TE by <b>True Value</b>: fantasy points above a replacement starter in <i>your</i> league over 2027–2030, later years discounted. Each season = PPG (Value+ inputs, aging curve, and his role) × games (health and staying in the league). Pick one of your leagues; tap any player to see every number in his formula or to set his role (e.g. mark a back coming off IR as the starter).`;
@@ -957,9 +1021,68 @@ fetch('dynasty.json').then(r=>r.json()).then(d=>{T=d;
  $('tvQ').oninput=e=>{S.q=e.target.value;tvRender()};$('tvMine').onclick=e=>{S.mine=!S.mine;e.target.setAttribute('aria-pressed',S.mine);tvRender()};
  $('tvRk').onclick=e=>{S.rk=!S.rk;e.target.setAttribute('aria-pressed',S.rk);tvRender()};
  tvRender()}).catch(e=>{$('tvIntro').textContent='True Value data failed to load: '+e.message});
+
+/* ---------- Rankings (clean list) ---------- */
+const K={mode:'dyn',pos:'ALL',q:'',mine:false,n:50,open:null};
+function spark(p){const v=p._s.map(s=>s.ppg),mx=Math.max(24,...v),w=56,h=18;const pts=v.map((y,i)=>`${(i*(w/(v.length-1))).toFixed(1)},${(h-1-(y/mx)*(h-2)).toFixed(1)}`).join(' ');const up=v[v.length-1]>=v[0]*.97;
+ return`<svg class="rk-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up?'#5fd38d':'#f0a35e'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+function rkRender(R){if(!T||!$('rkList'))return;R=R||compute();
+ seg($('rkMode'),[['dyn','Dynasty'],['next','Next season']],K.mode,v=>{K.mode=v;K.n=50;rkRender()});
+ seg($('rkPos'),[['ALL','All'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],K.pos,v=>{K.pos=v;K.n=50;rkRender()});
+ const key=K.mode==='dyn'?(p=>p._v):(p=>p._s[0].val);
+ const all=R.sorted.filter(p=>p.b>0||p.mine||K.mode==='dyn').slice().sort((a,b)=>key(b)-key(a));
+ const pr={};all.forEach((p,i)=>{p._kr2=i+1;pr[p.pos]=(pr[p.pos]||0)+1;p._kp2=pr[p.pos]});
+ const q=K.q.toLowerCase();const rows=all.filter(p=>(K.pos==='ALL'||p.pos===K.pos)&&(!K.mine||p.mine)&&(!q||(p.n+' '+(p.tm||'')).toLowerCase().includes(q)));
+ const sc=p=>K.mode==='dyn'?p._vp:p.vp;
+ const chipStyle=v=>v==null?'background:var(--panel2);color:var(--mute)':v>=130?'background:rgba(47,191,113,.18);color:#2fbf71':v>=110?'background:rgba(47,191,113,.1);color:#5fd38d':v>=90?'background:var(--panel2);color:var(--ink)':'background:rgba(240,120,60,.12);color:#f0a35e';
+ $('rkCap').innerHTML=K.mode==='dyn'?'Ranked by <b>True Value</b>: points above a replacement starter in this league, 2027–30. Score: <b>100 = average starter</b>. Line = projected PPG by year.':'Ranked by projected <b>2027</b> points above replacement in this league. Score: <b>Value+</b>, 100 = average starter at his position.';
+ $('rkList').innerHTML=rows.slice(0,K.n).map(p=>{const gap=p._kr?p._kr-p._r:null;const flag=K.mode==='dyn'&&gap!=null&&Math.abs(gap)>=15?`<span class="rk-flag" style="color:${gap>0?'#5fd38d':'#f0a35e'}" title="KTC rank ${p._kr}">${gap>0?'▲':'▼'} ${Math.abs(gap)} vs KTC</span>`:'';
+  const r=p.role||{};const tag=r.hurt?` · <span style="color:var(--acc)">${r.inj_part==='ir'?'IR':E(r.inj_part||'hurt')}</span>`:'';
+  return`<li class="rk-row" tabindex="0" data-rk="${E(p.id)}"><span class="rk-n">${p._kr2}</span><div><div class="rk-nm">${E(p.n)}${p.mine?' <span class="mine">●</span>':''}${OVg()[p.id]?' <span style="color:var(--sky)">✎</span>':''}<span class="rk-pr">${p.pos}${p._kp2}</span></div><div class="rk-sub">${E(p.tm||'FA')} · ${p.age}${p.b===0?' · rookie':''}${tag}</div></div>${K.mode==='dyn'?spark(p):'<span></span>'}<div class="rk-sc"><b style="${chipStyle(sc(p))}">${sc(p)??'–'}</b>${flag}</div></li>`}).join('')||'<li class="rk-cap">No players match.</li>';
+ $('rkMore').style.display=rows.length>K.n?'':'none';$('rkMore').textContent=`Show more (${rows.length-K.n} left)`;
+ $('rkFoot').innerHTML=`Tap a player for his projection, why, and to set his role. ✎ = role you set · ● = on your roster · ▲/▼ = model higher/lower than KTC. Full tables and the formula are under <b>More</b>.`;
+ $('rkList').querySelectorAll('[data-rk]').forEach(li=>{li.onclick=()=>sheet(li.dataset.rk);li.onkeydown=e=>{if(e.key==='Enter')sheet(li.dataset.rk)}});
+ if(K.open)sheet(K.open,true)}
+function why(p){const x=p.x||{};const out=[];const r=p.role||{};
+ if(p.b===0)out.push(`Rookie with no NFL snaps yet: valued from what players drafted at pick ${p.pk} usually score.`);
+ else{const z=x.zp;out.push(`Scored <b>${p.ppg} PPG</b> in ${p.b} (${z>=1.5?'elite':z>=.5?'above the average starter':z>=-.5?'about an average starter':'below the average starter'} at ${p.pos}).`);
+  const es=(p.est||[]).filter(e=>e[2]!=null&&e[3]).map(e=>[e[0],e[2],e[2]*e[3]]).sort((a,b)=>b[2]-a[2]);
+  const up=es.filter(e=>e[2]>0).slice(0,2),dn=es.filter(e=>e[2]<0).slice(-1);
+  const hl=e=>`${e[1]>0?'high':'low'} ${E(e[0]).toLowerCase()} (${e[1]>0?'+':''}${e[1].toFixed(1)}σ)`;if(up.length)out.push(`Helping him: ${up.map(hl).join(', ')}.`);
+  if(dn.length)out.push(`Working against him: ${hl(dn[0])}, which historically fades the next year.`)}
+ const a=p.age,AG={QB:[25,32],RB:[24,27],WR:[24,28],TE:[25,29]}[p.pos];out.push(a<=AG[0]?`Age ${a}: still on the way up.`:a<=AG[1]?`Age ${a}: in his prime window.`:`Age ${a}: past the ${p.pos} peak, so later years drop.`);
+ const s0=p._s[0];if(s0.src==='you')out.push(`Using the role you set (${pc(s0.role)} of snaps).`);else if(r.depth)out.push(`Depth chart #${r.depth}${r.rival?`, top rival ${E(r.rival)} (${pc(r.rv_role)})`:''}: projected ${pc(s0.role)} of snaps in 2027.`);
+ if(r.hurt)out.push(`<span style="color:var(--acc)">Currently ${r.inj_part==='ir'?'on IR':E(r.inj_part||r.status)}${r.inj_w?`, ${r.inj_w} weeks out`:''}.</span> If he's the starter when healthy, set his role below.`);
+ const gap=p._kr?p._kr-p._r:null;if(gap!=null&&Math.abs(gap)>=10)out.push(gap>0?`Model is <b style="color:#5fd38d">higher than KTC</b> (#${p._r} vs #${p._kr}): a buy if the market agrees with KTC.`:`Model is <b style="color:#f0a35e">lower than KTC</b> (#${p._r} vs #${p._kr}): a sell-high candidate.`);
+ return out}
+function sheet(id,keep){const p=T.players.find(x=>x.id===id);if(!p)return;K.open=id;const sh=$('rkSheet'),b=$('rkBody');const RPx=RP();const r=p.role||{};
+ b.innerHTML=`<h2 style="margin:0 40px 2px 0">${E(p.n)}${p.mine?' <span class="mine">●</span>':''}</h2><div class="rk-sub">${p.pos}${p._pr} · #${p._r} overall · ${E(p.tm||'FA')} · age ${p.age}${p.b?` · ${p.b}: ${p.gp} g, ${p.ppg} PPG`:` · ${p.rs} rookie, pick ${p.pk}`}</div>
+ <div class="sh-kpi"><div><span>Dynasty score</span><b>${p._vp}</b></div><div><span>Next season</span><b>${p.vp??'–'}</b></div><div><span>True Value</span><b>${Math.round(p._v)}</b></div><div><span>KTC rank</span><b>${p._kr?'#'+p._kr:'–'}</b></div></div>
+ <div class="sh-yrs">${p._s.map((s,h)=>`<div><span class="pos">${T.years[h]}</span><b>${s.ppg.toFixed(1)}</b><span class="pos">PPG · ${Math.round(s.g)} g · ${pc(s.role)} ${s.src==='you'?'✎':''}</span></div>`).join('')}</div>
+ <h3 style="margin:14px 0 4px">Why</h3><ul class="sh-why" style="margin:0;padding-left:18px">${why(p).map(x=>`<li>${x}</li>`).join('')}</ul>
+ <h3 style="margin:14px 0 2px">His role 2027–30</h3><div class="sh-roles"><button class="btn" data-rl="starter" aria-pressed="${!!OVg()[p.id]&&OVg()[p.id][1]===RPx.starter[p.pos]}">Starter</button><button class="btn" data-rl="committee" aria-pressed="${!!OVg()[p.id]&&OVg()[p.id][1]===RPx.committee[p.pos]}">Committee</button><button class="btn" data-rl="backup" aria-pressed="${!!OVg()[p.id]&&OVg()[p.id][1]===RPx.backup[p.pos]}">Backup</button><button class="btn" data-rl="reset" aria-pressed="${!OVg()[p.id]}">Model</button></div>
+ <details class="sh-full"><summary>Full breakdown and formula</summary><div id="rkFull"></div></details>`;
+ detail(id,true,$('rkFull'),true);
+ b.querySelectorAll('[data-rl]').forEach(x=>x.onclick=()=>{const k=x.dataset.rl;if(k==='reset')MBX.setOV(p.id,null);else{const v=RP()[k][p.pos];MBX.setOV(p.id,{1:v,2:v,3:v,4:v})}});
+ if(!keep){sh.hidden=false;document.body.style.overflow='hidden';$('rkX').focus()}}
+function closeSheet(){$('rkSheet').hidden=true;K.open=null;document.body.style.overflow=''}
+$('rkX').onclick=closeSheet;$('rkSheet').addEventListener('click',e=>{if(e.target.id==='rkSheet')closeSheet()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rkSheet').hidden)closeSheet()});
+$('rkQ').oninput=e=>{K.q=e.target.value;rkRender()};$('rkMine').onclick=e=>{K.mine=!K.mine;e.target.setAttribute('aria-pressed',K.mine);rkRender()};$('rkMore').onclick=()=>{K.n+=50;rkRender()};
 window.addEventListener('mbov',()=>{if(T)tvRender()});
-document.querySelectorAll('.tab[data-v="vtv"]').forEach(t=>t.addEventListener('click',()=>{T&&(T._m=0);tvRender()}));
+window.addEventListener('mbview',e=>{if(T&&(e.detail==='vtv'||e.detail==='vrk')){T._m=0;tvRender()}});
 })();
+</script>
+<script>
+/* ---------- navigation: Rankings · This season · Trade · More ---------- */
+(function(){const VIEWS=['vrk','v26','v27','vtr','vkt','vout','vres','vtv','vvp','vbt'],MAIN=['vrk','v26','vtr'];const $=id=>document.getElementById(id);
+function show(v){if(!VIEWS.includes(v))v='vrk';VIEWS.forEach(x=>{const el=$(x);if(el)el.classList.toggle('hide',x!==v)});
+ document.querySelectorAll('.tabs .tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v||(t.dataset.v==='more'&&!MAIN.includes(v))));
+ try{localStorage.setItem('mbView',v)}catch(e){}window.dispatchEvent(new CustomEvent('mbview',{detail:v}));window.scrollTo&&window.scrollTo(0,0)}
+const ms=$('moreSheet');const openMore=()=>{ms.hidden=false;document.body.style.overflow='hidden'};const closeMore=()=>{ms.hidden=true;document.body.style.overflow=''};
+document.querySelectorAll('.tabs .tab').forEach(t=>t.onclick=()=>t.dataset.v==='more'?openMore():show(t.dataset.v));
+ms.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{closeMore();show(b.dataset.go)});$('moreX').onclick=closeMore;ms.addEventListener('click',e=>{if(e.target===ms)closeMore()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ms.hidden)closeMore()});
+let v0='vrk';try{v0=localStorage.getItem('mbView')||'vrk'}catch(e){}show(v0);window.mbShow=show})();
 </script>
 </body>
 </html>
