@@ -254,7 +254,9 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
   <p class="note" id="tvIntro">Loading…</p>
   <div class="controls"><select id="tvFmt" aria-label="League format"></select><button class="btn" id="tvTep" aria-pressed="false">TE premium</button>
    <label class="note" style="margin:0;display:flex;align-items:center;gap:6px">Future years worth <input type="range" id="tvDisc" min="60" max="100" step="1" value="85" aria-label="Future-year discount"> <b id="tvDiscV">×0.85</b></label></div>
+  <div class="controls"><span class="note" style="margin:0">View</span><div class="seg" id="tvView"></div></div>
   <div class="controls"><div class="seg" id="tvPos"></div><input type="search" id="tvQ" placeholder="Player or team" aria-label="Search True Value"><button class="btn" id="tvMine" aria-pressed="false">Mine only</button><button class="btn" id="tvRk" aria-pressed="false">Include rookies with no snaps</button></div>
+  <div id="tvDet" class="hide" style="margin-top:10px"></div>
   <div class="card" style="margin-top:10px"><h3 id="tvHead">Overall</h3><div class="scroll"><table id="tvTbl"></table></div><p class="note" id="tvFoot"></p></div>
   <div class="card" style="margin-top:12px"><h3>How True Value is built</h3><div id="tvForm"></div><div class="controls" style="margin:6px 0 0"><div class="seg" id="tvFPos"></div></div><div id="tvCoef"></div></div>
   <div class="card" style="margin-top:12px"><h3>Dynasty test: would it have worked?</h3>
@@ -479,7 +481,7 @@ function dynCalc(p,fmt=DP.fmt,tep=DP.tep){const T=vorTable(fmt,tep);const vor=pp
  const padj=DP.dc/100*dcz(p)+DP.hs/100*hsz(p);const tr=num(p.x4)&&num(p.xfpg)?Math.max(-1,Math.min(1,(p.x4-p.xfpg)/Math.max(p.xfpg,5)/.25)):0;const tadj=DP.tr/100*tr;
  const PT=projTable(fmt,tep);const pv=pvor(p,PT.repl,tep);const ps=num(pv)?Math.max(-25,pv/PT.top*100):null;const mw=num(ps)?(hasT?DP.pw/100:1):0;const blend=mw*ps+(1-mw)*core*win;
  const qm=p.pos==='QB'?DP.qbm/100:1;const dvC=blend*(1+padj)*(1+tadj)*qm,dvT=num(ps)?Math.max(0,ps)*qm:0;return{vor,vp,core,win,padj,tadj,ytd,pdec,pv,ps,mw,qm,blend,hasT,dvC,dvT,dv:DP.vm==='trade'?dvT:dvC}}
-const fmtOf=L=>LGLU[L.id]||'10|1|2|2|1|2|1';const tepOf=L=>/TEP/.test(L.fmt);window.MBX={PRESET,LGLU,fmtOf,tepOf,alloc:(v,l)=>alloc(v,l),getD:()=>D};
+const fmtOf=L=>LGLU[L.id]||'10|1|2|2|1|2|1';const tepOf=L=>/TEP/.test(L.fmt);window.MBX={PRESET,LGLU,fmtOf,tepOf,alloc:(v,l)=>alloc(v,l),getD:()=>D,getOV:()=>OV,setOV:(i,v)=>setOV(i,v),get RPRE(){return RPRE}};
 function rescore(){VCr();for(const p of D.players){const w=W[p.pos];const has=num(p['p_xfp_g']);let t=0,s=0;if(has)for(const k in w){t+=w[k];s+=w[k]*(p['p_'+k]??0)}p.sc=has&&t?s/t:null;p.st=num(p.sc)?p.sc*.75+poPct(p)*.25:null;const c=dynCalc(p);p.vor=c.vor;p.vp=c.vp;p.core=c.core;p.win=c.win;p.padj=c.padj;p.tadj=c.tadj;p.ytd=c.ytd;p.pdec=c.pdec;p.pv=c.pv;p.ps=c.ps;p.dv=c.dv;p.pp1=rateOf(p,1);p.pp2=rateOf(p,2);p.pp3=rateOf(p,3)}}
 /* display percentiles per position per key */
 const PCT={};
@@ -817,66 +819,126 @@ document.querySelectorAll('.tab[data-v="vvp"]').forEach(t=>t.addEventListener('c
 <script>
 /* ---------- True Value (dynasty.json) ---------- */
 (function(){
-let T=null;const S={fmt:'',lu:'10|1|2|2|1|2|1',tep:false,disc:.85,pos:'ALL',q:'',mine:false,rk:false,fpos:'WR',by:2021};
+let T=null;const S={fmt:'',lu:'10|1|2|2|1|2|1',tep:false,disc:.85,pos:'ALL',q:'',mine:false,rk:false,fpos:'WR',by:2021,view:'rank',sort:null};
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);const sp=x=>1.5*Math.log1p(Math.exp(x/1.5));
-const sg=(v,d=2)=>v==null?'–':(v>0?'+':'')+(+v).toFixed(d);
+const sg=(v,d=2)=>v==null||!isFinite(v)?'–':(v>0?'+':'')+(+v).toFixed(d);const pc=v=>v==null?'–':Math.round(v*100)+'%';
 function seg(el,opts,cur,cb){el.innerHTML=opts.map(([v,t])=>`<button aria-pressed="${v===cur}" data-v="${E(v)}">${E(t)}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>cb(isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v))}
 function chip(v){if(v==null)return'–';const c=v>=150?'#2fbf71':v>=115?'#5fd38d':v>=90?'var(--ink)':v>=70?'#f0a35e':'var(--acc)';const bg=v>=115?'rgba(47,191,113,.14)':v<90?'rgba(240,120,60,.12)':'var(--panel2)';return`<b style="display:inline-block;min-width:44px;text-align:center;padding:2px 7px;border-radius:7px;background:${bg};color:${c};font-variant-numeric:tabular-nums">${v}</b>`}
 const LU=s=>{const[t,QB,RB,WR,TE,FX,SF]=String(s).split('|').map(Number);return{T:t,QB,RB,WR,TE,FX,SF}};
+const RP=()=>(window.MBX&&MBX.RPRE)||{starter:{QB:.95,RB:.65,WR:.85,TE:.8},committee:{QB:.5,RB:.45,WR:.6,TE:.55},backup:{QB:.05,RB:.25,WR:.35,TE:.3}};
+const OVg=()=>{try{return MBX.getOV()||{}}catch(e){return{}}};
 const tepb=(p,v)=>S.tep&&p.pos==='TE'?.5*(p.rec&&p.ppg?p.rec*(v/Math.max(p.ppg,1)):v*.3):0;
-const grade=g=>g>=14.5?['A','#2fbf71']:g>=12.5?['B','#5fd38d']:g>=10.5?['C','var(--ink)']:g>=8?['D','#f0a35e']:['F','var(--acc)'];
+const G=(v,cut,lab)=>{for(let i=0;i<cut.length;i++)if(v>=cut[i])return[lab[i],['#2fbf71','#5fd38d','var(--ink)','#f0a35e'][i]];return['F','var(--acc)']};
+const hGrade=g=>G(g,[14.5,12.5,10.5,8],['A','B','C','D']);
+const rGrade=r=>G(r,[.95,.8,.6,.4],['A','B','C','D']);
 
-function compute(){const P=T.players,n=T.years.length;const lu=S.lu;
- for(const p of P){p._v=0;p._yv=[]}
+/* role for season h: your override > board depth-chart model > this model's expected role */
+function roleOf(p,h){const o=OVg()[p.id];if(o&&o[h+1]!=null)return{v:+o[h+1],src:'you'};
+ const b=p.role&&p.role.rs&&p.role.rs[h];if(b!=null)return{v:b,src:'depth chart'};const m=p.y[h][2];return{v:m,src:'model'}}
+function season(p,h){const y=p.y[h];const r=roleOf(p,h);let f=1;
+ if(y[2]!=null&&r.v!=null)f=Math.min(1.6,Math.max(.3,r.v/y[2]));
+ else if(r.src==='you'){const base=(p.role&&p.role.rs&&p.role.rs[h])||RP().committee[p.pos];f=Math.min(1.6,Math.max(.3,r.v/base))}
+ const ppg=y[0]*f;return{ppg:ppg+tepb(p,ppg),g:y[1],role:r.v??y[2],src:r.src,f,base:y[0],av:y[3],st:y[4],rh:y[2]}}
+
+function compute(){const P=T.players,n=T.years.length,lu=S.lu;
+ for(const p of P){p._s=[];for(let h=0;h<n;h++)p._s.push(season(p,h));p._v=0;p._yv=[]}
  const repl=[];
- for(let h=0;h<n;h++){const vals={};for(const pos of['QB','RB','WR','TE'])vals[pos]=P.filter(p=>p.pos===pos&&p.y[h][1]>=4).map(p=>p.y[h][0]+tepb(p,p.y[h][0])).sort((a,b)=>b-a);
+ for(let h=0;h<n;h++){const vals={};for(const pos of['QB','RB','WR','TE'])vals[pos]=P.filter(p=>p.pos===pos&&p._s[h].g>=4).map(p=>p._s[h].ppg).sort((a,b)=>b-a);
   const r=MBX.alloc(vals,lu).repl;repl.push(r);
-  for(const p of P){const v=p.y[h][0]+tepb(p,p.y[h][0]);const yv=p.y[h][1]*sp(v-r[p.pos]);p._yv.push(yv);p._v+=Math.pow(S.disc,h)*yv}}
+  for(const p of P){const s=p._s[h];const yv=s.g*sp(s.ppg-r[p.pos]);s.repl=r[p.pos];s.val=yv;p._yv.push(yv);p._v+=Math.pow(S.disc,h)*yv}}
  const L=LU(lu);const nS=L.T*(L.QB+L.RB+L.WR+L.TE+L.FX+L.SF);
  const sorted=P.slice().sort((a,b)=>b._v-a._v);const top=sorted.slice(0,nS).map(p=>p._v);const mu=top.reduce((a,b)=>a+b,0)/top.length;const sd=Math.sqrt(top.reduce((a,b)=>a+(b-mu)**2,0)/top.length)||1;
- const pr={};sorted.forEach((p,i)=>{p._r=i+1;pr[p.pos]=(pr[p.pos]||0)+1;p._pr=pr[p.pos];p._vp=Math.round(100+15*(p._v-mu)/sd)});
+ const pr={};sorted.forEach((p,i)=>{p._r=i+1;pr[p.pos]=(pr[p.pos]||0)+1;p._pr=pr[p.pos];p._vp=Math.round(100+15*(p._v-mu)/sd);
+  p._ravg=p._s.reduce((a,s)=>a+(s.role||0),0)/n/RP().starter[p.pos];p._gavg=p._s.reduce((a,s)=>a+s.g,0)/n;p._ov=!!OVg()[p.id]});
  const sf=L.SF>0||L.QB>1;const k=sorted.filter(p=>(sf?p.ksf:p.k1)>0).sort((a,b)=>(sf?b.ksf-a.ksf:b.k1-a.k1));const kr=new Map(k.map((p,i)=>[p.id,i+1]));for(const p of P)p._kr=kr.get(p.id)||null;
- return{sorted,repl,nS,mu,sd,sf}}
+ return{sorted,repl,nS,sf}}
+
+const VIEWS=[['rank','Rankings'],['inputs','Formula inputs'],['role','Role & health'],['market','Market']];
+function head(view,pos){const yrs=T.years;const base='<th class="r">#</th><th class="r">Pos</th><th class="pl">Player</th><th class="r">True Value</th><th class="r">Dyn. Value+</th>';
+ if(view==='rank')return base+yrs.map(y=>`<th class="r">${y}<div class="pos">PPG × games</div></th>`).join('')+'<th class="r">Role</th><th class="r">Health</th><th class="r">vs KTC</th>';
+ if(view==='inputs'){const st=pos!=='ALL'&&T.formula_stats?T.formula_stats[pos]:null;return base+'<th class="r">PPG<div class="pos">base yr</div></th><th class="r">PPG z</th><th class="r">Edge score</th>'+(st?st.map(l=>`<th class="r" style="white-space:normal;min-width:70px">${E(l)}<div class="pos">value (z)</div></th>`).join(''):'<th>Edge stats moving him most (z vs starters)</th>')+'<th class="r">Age</th><th class="r">Pick</th><th class="r">Games now / last yr</th><th class="r">Contract</th><th class="r">Own stats</th>'}
+ if(view==='role')return base+'<th>Depth chart</th><th>Top rival</th><th>Status</th><th class="r">Snaps now</th>'+yrs.map(y=>`<th class="r">${y} role</th>`).join('')+'<th class="r">Role</th>'+yrs.map(y=>`<th class="r">${y} games</th>`).join('')+'<th class="r">Health</th>';
+ return base+'<th class="r">KTC value</th><th class="r">KTC rank</th><th class="r">Our rank</th><th class="r">vs KTC</th><th class="r">1-yr Value+</th><th class="r">Age</th>'}
+function srcMark(s){return s.src==='you'?'<span title="your role" style="color:var(--sky)">✎</span>':s.src==='depth chart'?'<span class="pos" title="board depth-chart role model">dc</span>':'<span class="pos" title="this model">m</span>'}
+function cells(p,view,pos){const yrs=T.years;const[rl,rc]=rGrade(p._ravg),[hl,hc]=hGrade(p._gavg);const gap=p._kr?p._kr-p._r:null;
+ const gapH=gap==null?'–':`<b style="color:${gap>=15?'#5fd38d':gap<=-15?'var(--acc)':'var(--ink)'}">${gap>0?'+':''}${gap}</b>`;
+ const sub=p.b===0?`${p.rs} rookie · pick ${p.pk} · draft-slot prior`:`${p.b} · ${p.gp} g · ${p.ppg} PPG`;
+ let h=`<td class="r"><b>${p._r}</b></td><td class="r">${p.pos}${p._pr}</td><td class="pl" style="white-space:normal;min-width:160px"><button class="nm" data-tv="${E(p.id)}" style="background:none;border:0;padding:0;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;text-align:left">${E(p.n)}</button>${p.mine?' <span class="mine">●</span>':''}${p._ov?' <span style="color:var(--sky)" title="you set his role">✎</span>':''}<div class="pos">${E(p.pos)} · ${E(p.tm||'FA')} · age ${p.age} · ${E(sub)}</div></td><td class="r"><b>${Math.round(p._v)}</b></td><td class="r">${chip(p._vp)}</td>`;
+ if(view==='rank')return h+p._s.map(s=>`<td class="r" style="white-space:nowrap">${s.ppg.toFixed(1)} <span class="pos">× ${Math.round(s.g)}</span></td>`).join('')+`<td class="r"><b style="color:${rc}">${rl}</b></td><td class="r"><b style="color:${hc}">${hl}</b></td><td class="r">${gapH}</td>`;
+ if(view==='inputs'){const x=p.x||{};const st=pos!=='ALL'&&T.formula_stats?T.formula_stats[pos]:null;const zc=z=>z==null?'':`<span style="color:${z>0?'#5fd38d':'var(--acc)'}">(${sg(z,1)})</span>`;
+  const est=p.est||[];const fv=v=>v==null?'–':Math.abs(v)<1?v.toFixed(3):Math.abs(v)<10?v.toFixed(2):v.toFixed(1);
+  const statCells=st?st.map(l=>{const e=est.find(q=>q[0]===l);return`<td class="r" style="white-space:nowrap">${e?fv(e[1])+' '+zc(e[2]):'–'}</td>`}).join(''):`<td style="white-space:normal;min-width:220px;font-size:12px">${est.filter(e=>e[2]!=null&&e[3]).sort((a,b)=>Math.abs(b[2]*b[3])-Math.abs(a[2]*a[3])).slice(0,3).map(e=>`${E(e[0])} ${zc(e[2])}`).join(' · ')||'–'}</td>`;
+  return h+`<td class="r">${x.bppg??'–'}</td><td class="r">${sg(x.zp)}</td><td class="r">${sg(x.e1)}</td>${statCells}<td class="r">${p.age}</td><td class="r">${x.pick??(p.pk||'UDFA')}</td><td class="r">${x.gs!=null?pc(x.gs)+' / '+pc(x.gsp):'–'}</td><td class="r" style="white-space:nowrap">${x.yl!=null?`${x.yl} yr · ${x.cap}%`:'–'}</td><td class="r">${pc(p.tr)}</td>`}
+ if(view==='role'){const r=p.role||{};return h+`<td>${r.depth?'#'+r.depth:'–'}</td><td style="white-space:nowrap">${E(r.rival||'–')}${r.rv_role!=null?` <span class="pos">${pc(r.rv_role)}</span>`:''}</td><td>${r.hurt?`<span style="color:var(--acc)">${E(r.inj_part||r.status||'hurt')}${r.inj_w?` · ${r.inj_w} wk`:''}</span>`:E(r.status||'')}</td><td class="r">${pc(r.share_full??(p.x&&p.x.sr))}</td>`+
+  p._s.map(s=>`<td class="r" style="white-space:nowrap">${pc(s.role)} ${srcMark(s)}</td>`).join('')+`<td class="r"><b style="color:${rc}">${rl}</b></td>`+p._s.map(s=>`<td class="r">${s.g.toFixed(1)}</td>`).join('')+`<td class="r"><b style="color:${hc}">${hl}</b></td>`}
+ return h+`<td class="r">${(S.sf?p.ksf:p.k1)||'–'}</td><td class="r">${p._kr?'#'+p._kr:'–'}</td><td class="r">#${p._r}</td><td class="r">${gapH}</td><td class="r">${chip(p.vp)}</td><td class="r">${p.age}</td>`}
 
 function tvRender(){if(!T)return;
- if(!T._m){try{const D=window.MBX&&MBX.getD();if(D&&D.players){const m=new Set(D.players.filter(p=>(p.mine||[]).length).map(p=>p.id));T.players.forEach(p=>{p.mine=m.has(p.id)?1:0});T._m=1;fmtOpts()}}catch(e){}}
- const R=compute();const q=S.q.toLowerCase();
- let rows=R.sorted.filter(p=>(S.pos==='ALL'||p.pos===S.pos)&&(!S.mine||p.mine)&&(!q||(p.n+' '+(p.tm||'')).toLowerCase().includes(q))&&(S.rk||p.b>0||p.mine||p._r<=150));
+ if(!T._m){try{const D=MBX.getD();if(D&&D.players){const m=new Set(D.players.filter(p=>(p.mine||[]).length).map(p=>p.id));T.players.forEach(p=>{p.mine=m.has(p.id)?1:0});T._m=1;fmtOpts()}}catch(e){}}
+ const R=compute();S.sf=R.sf;const q=S.q.toLowerCase();
+ seg($('tvView'),VIEWS,S.view,v=>{S.view=v;tvRender()});
  seg($('tvPos'),[['ALL','Overall'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],S.pos,v=>{S.pos=v;tvRender()});
- $('tvHead').textContent=S.pos==='ALL'?'Overall: every position ranked by True Value':`${S.pos} rankings`;
- const yrs=T.years;
- $('tvTbl').innerHTML=`<thead><tr><th class="r">#</th><th class="r">Pos</th><th class="pl">Player</th><th class="r">True Value</th><th class="r">Dynasty Value+</th>${yrs.map(y=>`<th class="r">${y}<div class="pos">PPG × games</div></th>`).join('')}<th class="r">Role security</th><th class="r">KTC rank</th><th class="r">vs KTC</th></tr></thead><tbody>`+
-  rows.slice(0,350).map(p=>{const gavg=p.y.reduce((a,y)=>a+y[1],0)/p.y.length;const[gl,gc]=grade(gavg);const gap=p._kr?p._kr-p._r:null;
-   const sub=p.b===0?`${p.rs} rookie · pick ${p.pk} · draft-slot prior only`:`${p.b} · ${p.gp} g · ${p.ppg} PPG · own stats ${Math.round(p.tr*100)}%${p.yl!=null&&p.yl>0?` · ${p.yl} yr${p.yl>1?'s':''} left on deal`:p.yl===0&&p.b?' · contract ends':''}`;
-   return`<tr><td class="r"><b>${p._r}</b></td><td class="r">${p.pos}${p._pr}</td><td class="pl" style="white-space:normal;min-width:170px"><b>${E(p.n)}</b>${p.mine?' <span class="mine">●</span>':''}<div class="pos">${E(p.pos)} · ${E(p.tm||'FA')} · age ${p.age}</div><div class="pos">${E(sub)}</div></td>
-   <td class="r"><b>${Math.round(p._v)}</b></td><td class="r">${chip(p._vp)}</td>${p.y.map((y,h)=>`<td class="r" style="white-space:nowrap">${(y[0]+tepb(p,y[0])).toFixed(1)} <span class="pos">× ${Math.round(y[1])}</span></td>`).join('')}
-   <td class="r" title="Projected games per season 2027–30: ${gavg.toFixed(1)}"><b style="color:${gc}">${gl}</b> <span class="pos">${gavg.toFixed(1)} g</span></td><td class="r">${p._kr?'#'+p._kr:'–'}</td><td class="r">${gap==null?'–':`<b style="color:${gap>=15?'#5fd38d':gap<=-15?'var(--acc)':'var(--ink)'}">${gap>0?'+':''}${gap}</b>`}</td></tr>`}).join('')+'</tbody>';
+ let rows=R.sorted.filter(p=>(S.pos==='ALL'||p.pos===S.pos)&&(!S.mine||p.mine)&&(!q||(p.n+' '+(p.tm||'')).toLowerCase().includes(q))&&(S.rk||p.b>0||p.mine||p._r<=150));
+ $('tvHead').textContent=(S.pos==='ALL'?'Overall':S.pos+' rankings')+' · '+VIEWS.find(v=>v[0]===S.view)[1];
+ $('tvTbl').innerHTML=`<thead><tr>${head(S.view,S.pos)}</tr></thead><tbody>`+rows.slice(0,350).map(p=>`<tr>${cells(p,S.view,S.pos)}</tr>`).join('')+'</tbody>';
+ $('tvTbl').querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>detail(b.dataset.tv));
  const r0=R.repl[0];
- $('tvFoot').innerHTML=`${rows.length} players${rows.length>350?' (showing 350)':''}. Replacement level for ${yrs[0]} in this format: QB ${r0.QB.toFixed(1)} · RB ${r0.RB.toFixed(1)} · WR ${r0.WR.toFixed(1)} · TE ${r0.TE.toFixed(1)} PPG. <b>Dynasty Value+</b>: 100 = the average of the ${R.nS} players who'd start in this league (every team's lineup), 15 points per standard deviation. <b>vs KTC</b> = KTC rank − True Value rank (green: the model likes him more than the market). Role security grades projected games per season (A 14.5+, B 12.5+, C 10.5+, D 8+), which counts injury risk and the chance he loses the job or the league. Rookies with no snaps are hidden unless rostered, top 150 or switched on.`;
- tvForm();tvBt()}
+ $('tvFoot').innerHTML=`${rows.length} players${rows.length>350?' (showing 350)':''}. Tap a name for his full breakdown and to set his role. ${T.years[0]} replacement level here: QB ${r0.QB.toFixed(1)} · RB ${r0.RB.toFixed(1)} · WR ${r0.WR.toFixed(1)} · TE ${r0.TE.toFixed(1)} PPG. <b>Dynasty Value+</b>: 100 = average of the ${R.nS} starters in this league. <b>Role</b> = projected snap share 2027–30 vs a full-time starter at his position (A 95%+, B 80%+, C 60%+, D 40%+). <b>Health</b> = projected games per season (A 14.5+, B 12.5+, C 10.5+, D 8+), from availability and the chance he's still in the league. Role source: ✎ you, <span class="pos">dc</span> the board's depth-chart model, <span class="pos">m</span> this model. <b>vs KTC</b> = KTC rank − our rank.`;
+ tvForm();tvBt();if(S.open)detail(S.open,true)}
 
-function tvForm(){const c=T.coef[S.fpos];
+function detail(id,keep){const p=T.players.find(x=>x.id===id);if(!p)return;S.open=id;const w=$('tvDet');w.classList.remove('hide');const c=T.coef[p.pos],x=p.x;
+ const terms=(cols,coef,vals)=>cols.map((l,i)=>`<tr><td>${E(l)}</td><td class="r">${vals[i]==null?'–':(+vals[i]).toFixed(3)}</td><td class="r">${sg(coef[i],3)}</td><td class="r"><b>${vals[i]==null?'–':sg(coef[i]*vals[i],2)}</b></td></tr>`).join('');
+ let form='';
+ if(x&&p.b){const h=CUR_H(p);const a=x.age-27;const e=h===1?x.e1:x.e2;
+  const rv=[1,x.zp,e,a,a*a,a*a*a/10,x.lp,Math.min(x.exp,4)];const gv=[1,x.zp,x.gs,x.gsp,a,a*a,x.lp,x.yl,x.cap,x.gtd];
+  const sum=(cf,v)=>cf.reduce((t,k,i)=>t+k*v[i],0);
+  form=`<h3 style="margin:12px 0 4px">How ${T.years[0]} is built <span class="pos">(from his ${p.b} season, ${h} yr${h>1?'s':''} ahead)</span></h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px">
+  <div><div class="scroll"><table><thead><tr><th>PPG formula</th><th class="r">His input</th><th class="r">× weight</th><th class="r">= PPG</th></tr></thead><tbody>${terms(T.rate_cols,c.rate[h],rv)}<tr><td><b>Model PPG</b></td><td></td><td></td><td class="r"><b>${sum(c.rate[h],rv).toFixed(2)}</b></td></tr></tbody></table></div>
+  ${p.tr<1?`<p class="note">Own stats count ${pc(p.tr)} (${p.cg} NFL games of ${T.trust}); the rest is the draft-slot prior.</p>`:''}</div>
+  <div><div class="scroll"><table><thead><tr><th>Availability (share of games when active)</th><th class="r">His input</th><th class="r">× weight</th><th class="r">= share</th></tr></thead><tbody>${terms(T.game_cols,c.avail[h],gv)}<tr><td><b>Availability</b></td><td></td><td></td><td class="r"><b>${pc(Math.min(1,Math.max(.05,sum(c.avail[h],gv))))}</b></td></tr></tbody></table></div>
+  <p class="note">Games = 17 × availability × chance he's still in the league (${pc(p.y[0][4])}, same inputs, separate weights).</p></div></div>`}
+ const est=(p.est||[]).filter(e=>e[3]!==undefined);
+ const edge=est.length?`<h3 style="margin:12px 0 4px">Edge score inputs</h3><div class="scroll"><table><thead><tr><th>Stat</th><th class="r">His value</th><th class="r">z vs starters</th><th class="r">Weight (his age group)</th><th class="r">Pushes score</th></tr></thead><tbody>${est.map(e=>`<tr><td>${E(e[0])}</td><td class="r">${e[1]==null?'–':e[1]}</td><td class="r">${sg(e[2])}</td><td class="r">${sg(e[3],3)}</td><td class="r">${e[2]==null?'skipped':sg(e[2]*e[3],3)}</td></tr>`).join('')}</tbody></table></div><p class="note">Edge score = Σ(weight × z) ÷ Σ|weight| over the stats he has = <b>${sg(x.e1)}</b> (2-year version ${sg(x.e2)}). PPG z = <b>${sg(x.zp)}</b> (${x.bppg} PPG vs starters).</p>`:'';
+ const r=p.role||{};const RPx=RP();
+ w.innerHTML=`<div class="card" style="border-color:var(--sky)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h3 style="margin:0">${E(p.n)} <span class="pos">${E(p.pos)}${p._pr} · #${p._r} overall · ${E(p.tm||'FA')} · age ${p.age}</span></h3>
+ <div class="pos">${p.role?`Depth chart #${r.depth??'–'} · rival ${E(r.rival||'–')} (${pc(r.rv_role)} of snaps) · ${r.hurt?`<span style="color:var(--acc)">${E(r.inj_part||r.status)}${r.inj_w?', '+r.inj_w+' wk out':''}</span>`:E(r.status||'')} · snaps with starters healthy ${pc(r.share_full)}`:'Not on the board yet'}${x?` · contract ${x.yl} yr left, ${x.cap}% of cap`:''}</div></div>
+ <button class="btn" id="tvDetX" aria-label="Close">✕</button></div>
+ <div class="kpis" style="margin-top:8px"><div><span>True Value</span><b>${Math.round(p._v)}</b></div><div><span>Dynasty Value+</span><b>${p._vp}</b></div><div><span>KTC rank</span><b>${p._kr?'#'+p._kr:'–'}</b></div><div><span>1-yr Value+</span><b>${p.vp??'–'}</b></div></div>
+ <div class="controls" style="margin:8px 0 0"><span class="note" style="margin:0">His role 2027–30:</span><button class="btn" data-rl="starter">Starter (${pc(RPx.starter[p.pos])})</button><button class="btn" data-rl="committee">Committee (${pc(RPx.committee[p.pos])})</button><button class="btn" data-rl="backup">Backup (${pc(RPx.backup[p.pos])})</button><button class="btn" data-rl="reset">Use the model</button></div>
+ <p class="note" style="margin:4px 0 0">Saved in this browser and shared with every tab on the board (same as the role buttons in the player pop-up).</p>
+ <div class="scroll"><table style="margin-top:8px"><thead><tr><th>Season</th><th class="r">Model PPG</th><th class="r">Model role</th><th class="r">Role used</th><th class="r">PPG used</th><th class="r">Availability</th><th class="r">Still in league</th><th class="r">Games</th><th class="r">Replacement</th><th class="r">Season value</th><th class="r">× discount</th></tr></thead><tbody>
+ ${p._s.map((s,h)=>`<tr><td>${T.years[h]}</td><td class="r">${s.base.toFixed(1)}</td><td class="r">${pc(s.rh)}</td><td class="r">${pc(s.role)} ${srcMark(s)}</td><td class="r"><b>${s.ppg.toFixed(1)}</b>${s.f!==1?` <span class="pos">×${s.f.toFixed(2)}</span>`:''}</td><td class="r">${pc(s.av)}</td><td class="r">${pc(s.st)}</td><td class="r"><b>${s.g.toFixed(1)}</b></td><td class="r">${s.repl.toFixed(1)}</td><td class="r">${Math.round(s.val)}</td><td class="r">${Math.pow(S.disc,h).toFixed(2)}</td></tr>`).join('')}
+ <tr><td colspan="9"><b>True Value</b> = Σ season value × discount</td><td></td><td class="r"><b>${Math.round(p._v)}</b></td></tr></tbody></table></div>
+ <p class="note">Season value = games × (PPG used − replacement), soft-floored. PPG used = model PPG × (role used ÷ model role), so the model's PPG is scaled up or down when the depth chart, or you, see a different role than history would expect.</p>${form}${edge}</div>`;
+ $('tvDetX').onclick=()=>{w.classList.add('hide');S.open=null};
+ w.querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{const k=b.dataset.rl;if(k==='reset')MBX.setOV(p.id,null);else{const v=RP()[k][p.pos];MBX.setOV(p.id,{1:v,2:v,3:v,4:v})}});
+ if(!keep&&w.scrollIntoView)w.scrollIntoView({behavior:'smooth',block:'start'})}
+const CUR_H=p=>T.years[0]-p.b;
+
+function tvForm(){const c=T.coef[S.fpos];const fs=(T.formula_stats||{})[S.fpos]||[];
  $('tvForm').innerHTML=`<ol style="margin:0 0 0 18px;padding:0;line-height:1.7">
- <li><b>PPG each season</b> (2027–30, separate formula per year and position) = start from his <b>PPG z</b> and <b>Edge score</b> (the Value+ inputs), then add an <b>age curve</b>, draft slot and years in the league. Age is a cubic fit on 2006–25, so each position gets its own peak and decline (table below).</li>
- <li><b>Games each season</b> = 17 × expected share of games played: this year's and last year's games played (injury history), how good he is, age, draft slot, and his <b>contract</b> (years left, cap %, guaranteed share). A player who misses a season, gets cut or retires counts as 0, so this is also job security.</li>
- <li><b>Young players and rookies</b>: blended with a draft-capital prior (what players taken at his slot score in that career year), trusting his own stats ${T.trust} NFL games in. Rookies with no snaps are 100% prior.</li>
- <li><b>Season value</b> = games × (PPG − replacement-level PPG at his position in <i>this</i> league), with a soft floor so depth players keep a little value. Replacement comes from the lineup you pick (starters + flex + superflex + typical bench), plus TE premium if on.</li>
- <li><b>True Value</b> = 2027 value + ${S.disc.toFixed(2)} × 2028 + ${(S.disc**2).toFixed(2)} × 2029 + ${(S.disc**3).toFixed(2)} × 2030 <span class="pos">(points above replacement; slider sets the discount)</span></li>
- <li><b>Dynasty Value+</b> = 100 + 15 × (True Value − average starter's) ÷ starters' SD</li></ol>`;
+ <li><b>Model PPG</b> each season = his <b>PPG z</b> + <b>Edge score</b> (the Value+ inputs) + an <b>age curve</b> + draft slot + years in league. One formula per position per season ahead.</li>
+ <li><b>Role</b> (snap share when healthy): your setting if you've set one, otherwise the board's depth-chart role model (depth chart spot, top rival and his role, injury, contracts), otherwise this model's expected role. <b>PPG used</b> = model PPG × (role used ÷ the role history would expect from him).</li>
+ <li><b>Games</b> = 17 × <b>availability</b> (games played this year and last, age, contract, how good he is) × <b>chance he's still in the league</b>. Injuries live here; losing the job lives in Role.</li>
+ <li><b>Young players</b> blend with what players at their draft slot score, trusting their own stats fully after ${T.trust} NFL games. Rookies with no snaps are 100% draft slot.</li>
+ <li><b>Season value</b> = games × (PPG used − replacement PPG at his position in <i>this</i> league), soft-floored. <b>True Value</b> = 2027 + ${S.disc.toFixed(2)} × 2028 + ${(S.disc**2).toFixed(2)} × 2029 + ${(S.disc**3).toFixed(2)} × 2030.</li>
+ <li><b>Dynasty Value+</b> = 100 + 15 × (True Value − average starter) ÷ starters' SD.</li></ol>`;
  seg($('tvFPos'),[['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],S.fpos,v=>{S.fpos=v;tvForm()});
  const ag=T.aging[S.fpos];const ages=Object.keys(ag).map(Number);
- $('tvCoef').innerHTML=`<div class="scroll"><table><thead><tr><th>Age</th>${ages.map(a=>`<th class="r">${a}</th>`).join('')}</tr></thead><tbody><tr><td>PPG vs age 27</td>${ages.map(a=>`<td class="r" style="color:${ag[a]>0?'#5fd38d':ag[a]<0?'var(--acc)':'var(--ink)'}">${sg(ag[a],1)}</td>`).join('')}</tr></tbody></table></div>
- <div class="scroll"><table><thead><tr><th class="pl">${S.fpos} PPG formula</th>${T.rate_cols.map(x=>`<th class="r">${E(x)}</th>`).join('')}<th class="r">Seasons</th></tr></thead><tbody>${[1,2,3,4].map(h=>`<tr><td>${T.years[h-1]}</td>${c.rate[h].map(v=>`<td class="r">${sg(v)}</td>`).join('')}<td class="r">${c.n[h][0]}</td></tr>`).join('')}</tbody></table></div>
- <div class="scroll"><table><thead><tr><th class="pl">${S.fpos} games-share formula</th>${T.game_cols.map(x=>`<th class="r">${E(x)}</th>`).join('')}<th class="r">Seasons</th></tr></thead><tbody>${[1,2,3,4].map(h=>`<tr><td>${T.years[h-1]}</td>${c.games[h].map(v=>`<td class="r">${sg(v,3)}</td>`).join('')}<td class="r">${c.n[h][1]}</td></tr>`).join('')}</tbody></table></div>
- <p class="note">PPG rows: multiply each input by its number and add. Games rows give a share of the season (× 17). The age-curve row above is the 2027 formula's age terms alone, holding everything else equal. Ridge-fit on 2006–2025.</p>`}
+ const tbl=(title,cols,k,d)=>`<div class="scroll"><table><thead><tr><th class="pl">${title}</th>${cols.map(x=>`<th class="r">${E(x)}</th>`).join('')}</tr></thead><tbody>${[1,2,3,4].map(h=>`<tr><td>${h} yr ahead</td>${c[k][h].map(v=>`<td class="r">${sg(v,d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ $('tvCoef').innerHTML=`<p class="note" style="margin:6px 0"><b>${S.fpos} Edge score stats:</b> ${fs.map(E).join(' · ')}</p>
+ <div class="scroll"><table><thead><tr><th>Age</th>${ages.map(a=>`<th class="r">${a}</th>`).join('')}</tr></thead><tbody><tr><td>PPG vs age 27</td>${ages.map(a=>`<td class="r" style="color:${ag[a]>0?'#5fd38d':ag[a]<0?'var(--acc)':'var(--ink)'}">${sg(ag[a],1)}</td>`).join('')}</tr></tbody></table></div>
+ ${tbl(S.fpos+' PPG formula',T.rate_cols,'rate',2)}${tbl(S.fpos+' expected role formula',T.role_cols,'role',3)}${tbl(S.fpos+' availability formula',T.game_cols,'avail',3)}${tbl(S.fpos+' still-in-league formula',T.game_cols,'stay',3)}
+ <p class="note">Multiply each input by its weight and add. Role, availability and still-in-league are shares (0–1). Ridge-fit on 2006–2025.</p>`}
 
 function tvBt(){const B=T.bt;
- $('tvBtSum').innerHTML='<thead><tr><th>Ranked after</th><th class="r">Players</th><th class="r">Rank corr.: True Value</th><th class="r">Rank corr.: no aging</th><th class="r">Top-50 hits</th><th class="r">no aging</th><th class="r">Top-100 hits</th><th class="r">no aging</th><th class="r">Rank corr. QB / RB / WR / TE</th></tr></thead><tbody>'+
+ $('tvBtSum').innerHTML='<thead><tr><th>Ranked after</th><th class="r">Players</th><th class="r">Rank corr.: True Value</th><th class="r">no aging</th><th class="r">Top-50 hits</th><th class="r">no aging</th><th class="r">Top-100 hits</th><th class="r">no aging</th><th class="r">Rank corr. QB / RB / WR / TE</th></tr></thead><tbody>'+
  B.map(b=>{const m=b.m,w=(x,y)=>`<b style="color:${x>y?'#5fd38d':x===y?'var(--ink)':'var(--acc)'}">${x}</b>`;return`<tr><td>${m.base} (scored ${m.base+1}–${m.base+4})</td><td class="r">${m.n}</td><td class="r">${w(m.rho,m.nrho)}</td><td class="r">${m.nrho}</td><td class="r">${w(m.hits50,m.nhits50)}</td><td class="r">${m.nhits50}</td><td class="r">${w(m.hits100,m.nhits100)}</td><td class="r">${m.nhits100}</td><td class="r" style="white-space:nowrap">${['QB','RB','WR','TE'].map(p=>`${m['rho_'+p].toFixed(2)}<span class="pos">/${m['nrho_'+p].toFixed(2)}</span>`).join(' · ')}</td></tr>`}).join('')+'</tbody>';
  seg($('tvBtYr'),B.map(b=>[b.m.base,'After '+b.m.base]),S.by,v=>{S.by=v;tvBt()});
- const b=B.find(x=>x.m.base===S.by);const hit='background:rgba(47,191,113,.12)';const y0=S.by+1;
- $('tvBtLH').innerHTML=`True Value top 100 after ${S.by}`;$('tvBtRH').innerHTML=`Actual top 100, ${y0}–${S.by+4}`;
+ const b=B.find(x=>x.m.base===S.by);const hit='background:rgba(47,191,113,.12)';
+ $('tvBtLH').innerHTML=`True Value top 100 after ${S.by}`;$('tvBtRH').innerHTML=`Actual top 100, ${S.by+1}–${S.by+4}`;
  const row=(p,mine)=>`<tr style="${(mine?p.ar:p.r)<=100?hit:''}"><td class="r">${mine?p.r:p.ar}</td><td class="pl"><b>${E(p.n)}</b><div class="pos">${E(p.pos)} · ${E(p.tm)} · age ${p.age} · ${p.ppg} PPG in ${S.by}</div></td><td class="r">${mine?Math.round(p.tv):Math.round(p.atv)}</td><td class="pos" style="white-space:nowrap">${p.appg.map((v,i)=>`${v||'–'}×${p.ag[i]}`).join(' · ')}</td><td class="r">${mine?'#'+p.ar:'#'+p.r}</td></tr>`;
  $('tvBtL').innerHTML='<thead><tr><th class="r">#</th><th class="pl">Player</th><th class="r">Proj value</th><th>Actual PPG × games, next 4 yrs</th><th class="r">Actual rank</th></tr></thead><tbody>'+b.model.map(p=>row(p,1)).join('')+'</tbody>';
  $('tvBtR').innerHTML='<thead><tr><th class="r">#</th><th class="pl">Player</th><th class="r">Actual value</th><th>PPG × games, next 4 yrs</th><th class="r">Model had him</th></tr></thead><tbody>'+b.actual.map(p=>row(p,0)).join('')+'</tbody>'}
@@ -889,12 +951,13 @@ function fmtOpts(){const el=$('tvFmt');const o=[];
  el.onchange=()=>{const x=o.find(z=>z[0]===el.value);S.fmt=x[0];S.lu=x[2];S.tep=x[3];$('tvTep').setAttribute('aria-pressed',S.tep);tvRender()}}
 
 fetch('dynasty.json').then(r=>r.json()).then(d=>{T=d;
- $('tvIntro').innerHTML=`Ranks every QB, RB, WR and TE by <b>True Value</b>: fantasy points above a replacement starter in <i>your</i> league over 2027–2030, with later years discounted. It projects each season's PPG (Value+ inputs plus a real aging curve) and games played (injury history, contract, job security), leans on draft capital for young players, and sets replacement level from the lineup you pick, so QBs rise in superflex and TEs in TE premium. Pick one of your leagues below.`;
+ $('tvIntro').innerHTML=`Ranks every QB, RB, WR and TE by <b>True Value</b>: fantasy points above a replacement starter in <i>your</i> league over 2027–2030, later years discounted. Each season = PPG (Value+ inputs, aging curve, and his role) × games (health and staying in the league). Pick one of your leagues; tap any player to see every number in his formula or to set his role (e.g. mark a back coming off IR as the starter).`;
  fmtOpts();$('tvTep').onclick=()=>{S.tep=!S.tep;$('tvTep').setAttribute('aria-pressed',S.tep);tvRender()};
  $('tvDisc').oninput=e=>{S.disc=+e.target.value/100;$('tvDiscV').textContent='×'+S.disc.toFixed(2);tvRender()};
  $('tvQ').oninput=e=>{S.q=e.target.value;tvRender()};$('tvMine').onclick=e=>{S.mine=!S.mine;e.target.setAttribute('aria-pressed',S.mine);tvRender()};
  $('tvRk').onclick=e=>{S.rk=!S.rk;e.target.setAttribute('aria-pressed',S.rk);tvRender()};
  tvRender()}).catch(e=>{$('tvIntro').textContent='True Value data failed to load: '+e.message});
+window.addEventListener('mbov',()=>{if(T)tvRender()});
 document.querySelectorAll('.tab[data-v="vtv"]').forEach(t=>t.addEventListener('click',()=>{T&&(T._m=0);tvRender()}));
 })();
 </script>

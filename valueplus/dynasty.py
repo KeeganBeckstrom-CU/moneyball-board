@@ -34,9 +34,10 @@ A['gs_prev'] = A.gs_prev.fillna(0)
 A['lpick'] = np.log(A.draft_pick.fillna(300).clip(1, 300))
 A['exp'] = A.exp.fillna(0).clip(0, 15)
 for h in range(1, H + 1):
-    f = A[['player_id', 'season', 'ppg', 'gs', 'gp']].assign(season=lambda d: d.season - h).rename(
-        columns={'ppg': f'ppg_{h}', 'gs': f'gs_{h}', 'gp': f'gp_{h}'})
+    f = A[['player_id', 'season', 'ppg', 'gs', 'gp', 'snap_share']].assign(season=lambda d: d.season - h).rename(
+        columns={'ppg': f'ppg_{h}', 'gs': f'gs_{h}', 'gp': f'gp_{h}', 'snap_share': f'sn_{h}'})
     A = A.merge(f, on=['player_id', 'season'], how='left')
+    A[f'gp_{h}'] = A[f'gp_{h}'].fillna(0)
     A[f'gs_{h}'] = A[f'gs_{h}'].fillna(0)   # absent = 0 games (injured all year, cut, retired)
 
 C = pd.read_parquet(R + 'contracts.parquet')
@@ -66,6 +67,8 @@ def edge_feats(D, pos, M, ref):
     return (D.ppg.values - S.ppg.mean()) / S.ppg.std(), e1, e2
 
 
+A['sr'] = (A.snap_share / 100).clip(0, 1)
+A['sr'] = A.sr.fillna(A.groupby('pos').sr.transform('median'))
 RATE_COLS = ['1', 'PPG z', 'Edge score', 'age-27', '(age-27)²', '(age-27)³', 'ln(draft pick)', 'years in league (cap 4)']
 GAME_COLS = ['1', 'PPG z', 'games share now', 'games share last yr', 'age-27', '(age-27)²', 'ln(draft pick)',
              'contract yrs left', 'cap % of contract', 'guaranteed share']
@@ -74,6 +77,14 @@ GAME_COLS = ['1', 'PPG z', 'games share now', 'games share last yr', 'age-27', '
 def Xrate(D, zp, e, h):
     a = D.age.values - 27
     return np.column_stack([np.ones(len(D)), zp, e, a, a ** 2, a ** 3 / 10, D.lpick.values, D.exp.clip(0, 4).values])
+
+
+ROLE_COLS = RATE_COLS + ['snap share now']
+AV_COLS = GAME_COLS
+
+
+def Xrole(D, zp, e, h):
+    return np.column_stack([Xrate(D, zp, e, h), D.sr.values])
 
 
 def Xgames(D, zp):
@@ -106,8 +117,13 @@ def fit(last_target, M):
             D = F[(F.pos == pos) & (F.season + h <= last_target)]
             r = D[(D[f'gp_{h}'] >= 4) & (D.gp >= MING)]
             br = ridge(Xrate(r, r.zp.values, r.e1.values if h == 1 else r.e2.values, h), r[f'ppg_{h}'].values)
-            bg = ridge(Xgames(D, D.zp.values), D[f'gs_{h}'].values)
-            out[pos][h] = {'rate': br, 'games': bg, 'n_rate': len(r), 'n_games': len(D)}
+            ro = r[r[f'sn_{h}'].notna() & (r.season >= 2012)]
+            brl = ridge(Xrole(ro, ro.zp.values, ro.e1.values if h == 1 else ro.e2.values, h), (ro[f'sn_{h}'] / 100).clip(0, 1).values)
+            ac = D[D[f'gp_{h}'] >= 1]   # health: games share among players still active
+            bav = ridge(Xgames(ac, ac.zp.values), ac[f'gs_{h}'].values)
+            bst = ridge(Xgames(D, D.zp.values), (D[f'gp_{h}'] >= 1).astype(float).values)   # still in the league
+            out[pos][h] = {'rate': br, 'role': brl, 'avail': bav, 'stay': bst, 'n_rate': len(r), 'n_role': len(ro),
+                           'n_games': len(D), 'n_av': len(ac)}
     # draft-capital prior: career year k, by pick
     dr = A[A.draft_pick.notna()].copy()
     dr['k'] = dr.season - dr.player_id.map(pl.set_index('gsis_id').rookie_season) + 1
@@ -141,18 +157,22 @@ def prior_pred(prior, pos, k, lp):
 
 
 def project(D, pos, Mo, prior, M, ref, base, years):
-    """D: base-season rows for one position. returns per player [[ppg, games] for each target year]"""
+    """per player, per target year: [ppg, games, expected role, availability, stay]"""
     zp, e1, e2 = edge_feats(D, pos, M, ref)
     w = np.minimum(1.0, D.career_g.values / TRUST)
     cols = []
     for t in years:
-        h = t - base; m = Mo[pos][h]
-        r = Xrate(D, zp, e1 if h == 1 else e2, h) @ m['rate']
-        g = np.clip(Xgames(D, zp) @ m['games'], 0, 1) * 17
+        h = t - base; m = Mo[pos][h]; e = e1 if h == 1 else e2
+        r = Xrate(D, zp, e, h) @ m['rate']
+        rh = np.clip(Xrole(D, zp, e, h) @ m['role'], .05, 1)
+        av = np.clip(Xgames(D, zp) @ m['avail'], .05, 1)
+        st = np.clip(Xgames(D, zp) @ m['stay'], 0, 1)
         pp = np.array([prior_pred(prior, pos, h + x.exp + 1, x.lpick) for x in D.itertuples()]).reshape(-1, 2)
-        cols.append((np.maximum(0, w * r + (1 - w) * pp[:, 0]), w * g + (1 - w) * pp[:, 1]))
-    res = [[[round(float(c[0][i]), 2), round(float(c[1][i]), 1)] for c in cols] for i in range(len(D))]
-    return res, zp, e1
+        g = w * (17 * av * st) + (1 - w) * pp[:, 1]
+        cols.append((np.maximum(0, w * r + (1 - w) * pp[:, 0]), g, rh, av, st))
+    res = [[[round(float(c[0][i]), 2), round(float(c[1][i]), 1), round(float(c[2][i]), 3), round(float(c[3][i]), 3),
+             round(float(c[4][i]), 3)] for c in cols] for i in range(len(D))]
+    return res, zp, e1, e2
 
 
 # ---------------- replacement + value (python twin of the page's math, for backtests) ----------------
@@ -196,14 +216,14 @@ if __name__ == '__main__':
             ref = A[(A.pos == pos) & (A.season == base) & (A.gp >= MING)]
             D = A[(A.pos == pos) & (A.season == base) & (A.gp >= 4)].copy()
             D['rookie_season'] = D.player_id.map(pl.set_index('gsis_id').rookie_season)
-            ys, zp, _ = project(D, pos, Mo, prior, M, ref, base, range(base + 1, base + 5))
+            ys, zp, _, _ = project(D, pos, Mo, prior, M, ref, base, range(base + 1, base + 5))
             for x, y, z in zip(D.itertuples(), ys, zp):
                 act = []
                 for t in range(base + 1, base + 5):
                     a = A[(A.player_id == x.player_id) & (A.season == t)]
                     act.append([float(a.ppg.iloc[0]), float(a.gp.iloc[0]) * 17 / float(a.tgames.iloc[0])] if len(a) else [0.0, 0.0])
                 rows.append({'id': x.player_id, 'n': x.name, 'pos': pos, 'tm': x.team, 'age': float(x.age), 'ppg': float(x.ppg),
-                             'gs': float(x.gs), 'y': ys and y, 'act': act})
+                             'gs': float(x.gs), 'y': [yy[:2] for yy in y], 'act': act})
         tv = true_value(rows, LU_BT)
         av = true_value([{'pos': r['pos'], 'y': r['act']} for r in rows], LU_BT)
         naive = true_value([{'pos': r['pos'], 'y': [[r['ppg'], r['gs'] * 17]] * 4} for r in rows], LU_BT)
@@ -242,11 +262,24 @@ if __name__ == '__main__':
             if base < CUR:   # 2025 base only for players who missed most of 2026 and are still around
                 D = D[D.player_id.isin(BP) | D.player_id.isin(A[(A.season == CUR)].player_id)]
             D['rookie_season'] = D.player_id.map(pl_i.rookie_season)
-            ys, zp, e1 = project(D, pos, Mo, prior, M, ref, base, years)
-            for x, y, z, e in zip(D.itertuples(), ys, zp, e1):
+            # current contract from the board (OverTheCap history lags extensions)
+            cy = D.player_id.map(lambda i: (BP.get(i) or {}).get('c_yrs')); ca = D.player_id.map(lambda i: (BP.get(i) or {}).get('c_apy'))
+            D['yrs_left'] = np.where(cy.notna(), pd.to_numeric(cy, errors='coerce') + (CUR - base) * 0, D.yrs_left)
+            D['apy_cap_pct'] = np.where(ca.notna(), pd.to_numeric(ca, errors='coerce') * 100, D.apy_cap_pct)
+            D[['yrs_left', 'apy_cap_pct']] = D[['yrs_left', 'apy_cap_pct']].astype(float).fillna(0)
+            ys, zp, e1, e2 = project(D, pos, Mo, prior, M, ref, base, years)
+            _, parts, den = V.score(D, pos, M[pos]['W'], ref)
+            for i, (x, y, z, e, ee) in enumerate(zip(D.itertuples(), ys, zp, e1, e2)):
                 seen.add(x.player_id)
                 b = BP.get(x.player_id, {}); v = vp.get(x.player_id, {})
-                out.append({'id': x.player_id, 'n': x.name, 'pos': pos, 'tm': b.get('tm') or x.team, 'age': round(float(x.age), 1),
+                es = [[V.LAB[f], None if pd.isna(getattr(x, f, np.nan)) else round(float(getattr(x, f)), 3),
+                       None if np.isnan(zz[i]) else round(float(zz[i]), 2), round(float(wt[i]), 3)] for f, (zz, wt) in parts.items()]
+                out.append({'id': x.player_id, 'n': x.name, 'pos': pos, 'tm': b.get('tm') or x.team, 'age': round(float(x.age) + CUR - base, 1),
+                            'x': {'zp': round(float(z), 3), 'e1': round(float(e), 3), 'e2': round(float(ee), 3), 'age': round(float(x.age), 2),
+                                  'lp': round(float(x.lpick), 3), 'pick': None if pd.isna(x.draft_pick) else int(x.draft_pick), 'exp': int(x.exp),
+                                  'gs': round(float(x.gs), 3), 'gsp': round(float(x.gs_prev), 3), 'yl': int(x.yrs_left), 'cap': round(float(x.apy_cap_pct), 2),
+                                  'gtd': round(float(x.gtd), 3), 'sr': round(float(x.sr), 3), 'bppg': round(float(x.ppg), 2)}, 'est': es,
+                            'role': {k: b.get(k) for k in ['depth', 'rival', 'rv_role', 'status', 'inj_part', 'inj_w', 'share_full', 'late_role', 'hurt']} | {'rs': [b.get(f'rs{h}') for h in range(1, 5)]} if b else None,
                             'b': base, 'gp': int(x.gp), 'ppg': round(float(x.ppg), 1), 'rec': round(float(x.rec_g), 2) if not pd.isna(x.rec_g) else 0,
                             'cg': int(x.career_g), 'tr': round(min(1, x.career_g / TRUST), 2), 'zp': round(float(z), 2), 'es': round(float(e), 2),
                             'yl': int(x.yrs_left), 'cap': round(float(x.apy_cap_pct), 1), 'y': y, 'vp': v.get('vp'),
@@ -262,24 +295,24 @@ if __name__ == '__main__':
         b = BP.get(x.gsis_id, {})
         age = (pd.Timestamp(f'{CUR}-09-01') - pd.to_datetime(x.birth_date)).days / 365.25 if not pd.isna(x.birth_date) else 22
         out.append({'id': x.gsis_id, 'n': x.display_name, 'pos': x.position, 'tm': b.get('tm') or x.latest_team, 'age': round(age, 1),
-                    'b': 0, 'gp': 0, 'ppg': 0, 'rec': 0, 'cg': 0, 'tr': 0, 'zp': None, 'es': None, 'yl': None, 'cap': None, 'y': y,
+                    'b': 0, 'gp': 0, 'ppg': 0, 'rec': 0, 'cg': 0, 'tr': 0, 'zp': None, 'es': None, 'yl': None, 'cap': None, 'y': [yy + [None, None, None] for yy in y],
+                    'role': {k: b.get(k) for k in ['depth', 'rival', 'rv_role', 'status', 'inj_part', 'inj_w', 'share_full', 'late_role', 'hurt']} | {'rs': [b.get(f'rs{h}') for h in range(1, 5)]} if b else None,
                     'vp': None, 'pk': int(x.draft_pick), 'rs': int(x.rookie_season), 'mine': len(b.get('mine') or []),
                     'ksf': b.get('ktc_sf') or 0, 'k1': b.get('ktc_1q') or 0})
-    coef = {pos: {'rate': {h: [round(float(v), 3) for v in Mo[pos][h]['rate']] for h in range(1, 5)},
-                  'games': {h: [round(float(v), 3) for v in Mo[pos][h]['games']] for h in range(1, 5)},
-                  'n': {h: [Mo[pos][h]['n_rate'], Mo[pos][h]['n_games']] for h in range(1, 5)}} for pos in POS}
+    coef = {pos: {k: {h: [round(float(v), 4) for v in Mo[pos][h][k]] for h in range(1, 6)} for k in ['rate', 'role', 'avail', 'stay']}
+            | {'n': {h: [Mo[pos][h]['n_rate'], Mo[pos][h]['n_role'], Mo[pos][h]['n_av'], Mo[pos][h]['n_games']] for h in range(1, 6)}} for pos in POS}
     # aging curve implied by the 1-yr rate model (PPG change vs age 27, everything else equal)
     aging = {pos: {a: round(float(np.dot(Mo[pos][1]['rate'][3:6], [a - 27, (a - 27) ** 2, (a - 27) ** 3 / 10])), 2) for a in range(21, 37)} for pos in POS}
-    tv = true_value(out, (10, 1, 2, 2, 1, 2, 1))
+    tv = true_value([{'pos': r['pos'], 'y': [yy[:2] for yy in r['y']]} for r in out], (10, 1, 2, 2, 1, 2, 1))
     for r, t in zip(out, tv):
         r['_tv'] = t
     out.sort(key=lambda r: -r['_tv'])
     for r in out:
         r.pop('_tv')
     json.dump({'years': years, 'players': out, 'bt': BT, 'coef': coef, 'aging': aging, 'trust': TRUST,
-               'rate_cols': RATE_COLS, 'game_cols': GAME_COLS, 'bt_lu': '|'.join(map(str, LU_BT))},
+               'rate_cols': RATE_COLS, 'game_cols': GAME_COLS, 'role_cols': ROLE_COLS, 'formula_stats': {pos: [V.LAB[f] for f in M[pos]['W']] for pos in POS}, 'bt_lu': '|'.join(map(str, LU_BT))},
               open(os.path.join(HERE, '..', 'dynasty.json'), 'w'), separators=(',', ':'), allow_nan=False)
     print(len(out), 'players')
     for r in out[:30]:
-        print(r['n'], r['pos'], r['age'], r['b'], r['y'])
+        print(r['n'], r['pos'], r['age'], r['b'], [yy[:3] for yy in r['y']])
     print({p: aging[p] for p in POS})
