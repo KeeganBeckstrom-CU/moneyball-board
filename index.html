@@ -115,7 +115,7 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
   <h1>Moneyball Fantasy Board</h1>
   <p class="sub" id="asof"></p>
   <div class="lg" id="lgStrip"></div>
-  <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-v="v26">Rest of 2026</button><button class="tab" role="tab" aria-selected="false" data-v="v27">2027 / Dynasty</button><button class="tab" role="tab" aria-selected="false" data-v="vtr">Trade calculator</button><button class="tab" role="tab" aria-selected="false" data-v="vkt">Model vs KTC</button><button class="tab" role="tab" aria-selected="false" data-v="vout">Outliers</button><button class="tab" role="tab" aria-selected="false" data-v="vres">Research</button></div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-v="v26">Rest of 2026</button><button class="tab" role="tab" aria-selected="false" data-v="v27">2027 / Dynasty</button><button class="tab" role="tab" aria-selected="false" data-v="vtr">Trade calculator</button><button class="tab" role="tab" aria-selected="false" data-v="vkt">Model vs KTC</button><button class="tab" role="tab" aria-selected="false" data-v="vout">Outliers</button><button class="tab" role="tab" aria-selected="false" data-v="vres">Research</button><button class="tab" role="tab" aria-selected="false" data-v="vvp">Value+</button><button class="tab" role="tab" aria-selected="false" data-v="vbt">Model test</button></div>
 </div></header>
 
 <main>
@@ -248,6 +248,30 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
   <div class="card" style="margin-top:12px"><h3>The trade model</h3><div id="resModel"></div></div>
 </div></section>
 </div>
+<div id="vvp" class="hide">
+<section><div class="wrap">
+  <h2>Value+: the advanced-stat model</h2>
+  <p class="note" id="vpIntro">Loading…</p>
+  <div class="controls"><div class="seg" id="vpPos"></div><div class="seg" id="vpHz"></div><input type="search" id="vpQ" placeholder="Player or team" aria-label="Search Value+"><button class="btn" id="vpMine" aria-pressed="false">Mine only</button></div>
+  <div class="card" style="margin-top:10px"><h3 id="vpHead">Every player, ranked</h3><div class="scroll"><table id="vpTbl"></table></div><p class="note" id="vpFoot"></p></div>
+  <div class="card" style="margin-top:12px"><h3>The stats behind it</h3><div class="controls" style="margin:0"><div class="seg" id="vpSPos"></div></div>
+  <p class="note"><b>Sticky</b> = rank correlation with the same stat next season. <b>Predicts</b> = rank correlation with next season's PPG on its own. <b>Edge</b> = what it adds after you already know this season's PPG and age (partial rank correlation with next season's PPG). <b>2 yrs</b> = the same edge two seasons out. <b>Young / Prime / Vet</b> = the edge inside each age group (<span id="vpAgeB"></span>). <b>Model weight</b> = projected PPG added per one standard deviation above average, for a young / prime / vet player, with every other stat held fixed. Overlapping stats split the credit, so a strong stat can carry a small weight when a twin (target share vs WOPR) already says it. Bold edge = clearly real (|edge| ≥ 0.05 with 300+ player-seasons).</p>
+  <div class="scroll"><table id="vpStats"></table></div></div>
+</div></section>
+</div>
+<div id="vbt" class="hide">
+<section><div class="wrap">
+  <h2>Model test: last 5 seasons</h2>
+  <p class="note">Each season is a true out-of-sample test: the model is retrained using only seasons before it, then ranks every player from his previous season's stats (6+ games), the way it would have looked in August. Left: the model's top 100 by projected PPG. Right: the actual top 100 by total PPR points. Green = in both top 100s. Rookies can't appear on the left (no NFL stats yet), and injuries hit the right side's totals, so 100 of 100 isn't possible. The fair yardstick is "just use last year's PPG".</p>
+  <div class="card"><h3>Scorecard</h3><div class="scroll"><table id="btSum"></table></div><p class="note">Hits = how many of the actual top 100 the list had in its top 100. Rank corr. and Error are over every player who played 6+ games both seasons (projected PPG vs actual PPG). Higher rank corr. and lower error are better.</p></div>
+  <div class="controls" style="margin-top:12px"><div class="seg" id="btYr"></div><div class="seg" id="btPos"></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:14px;margin-top:10px">
+    <div class="card"><h3 id="btLH">Model top 100</h3><div class="scroll"><table id="btL"></table></div></div>
+    <div class="card"><h3 id="btRH">Actual top 100</h3><div class="scroll"><table id="btR"></table></div></div>
+  </div>
+</div></section>
+</div>
+
 <div id="bdWrap" class="hide" role="dialog" aria-modal="true" aria-labelledby="bdName"><div id="bdBack"></div><aside id="bd"><button id="bdX" class="btn" aria-label="Close">Close</button><div id="bdBody"></div></aside></div>
 </main>
 <footer><div class="wrap">Sources: Sleeper (your rosters and Week 12 projections, read Nov 25, 2026); nflverse play-by-play, FTN charting, Next Gen Stats, PFR advanced stats, snap counts, schedules and lines; ffopportunity expected points. Stats run through Week <span id="lw"></span>.</div></footer>
@@ -664,7 +688,7 @@ function resRender(){const R=D.research;if(!R)return;const pos=RS0.pos;const st=
  const I=R.injuries;document.getElementById('resInj').innerHTML=pos4.map(P=>`<div style="margin-bottom:10px"><b>${P}</b><div class="pos">Next-season PPG vs expected (from this season's PPG and age), by weeks missed: ${I[P].by_weeks.map(b=>`${esc(b.bucket)} ${b.res>0?'+':''}${b.res} (n ${b.n})`).join(' · ')}</div>${I[P].by_part.length?`<div class="pos">By injury (3+ weeks out): ${I[P].by_part.map(b=>`${esc(b.part)} ${b.res>0?'+':''}${b.res} (n ${b.n})`).join(' · ')}</div>`:''}</div>`).join('')+'<p class="note">2012–2025. Positive = scored more than expected the next season. Long absences hurt WRs and TEs the next year far more than RBs. The trade model gets weeks missed, injury type, injury history and depth-chart competition as inputs, so it learns these effects per player instead of applying a flat penalty.</p>';
  const B=D.bt6||{};const imp=D.importance||{};document.getElementById('resModel').innerHTML=`<p class="note" style="margin-top:0">Projected PPG for each of the next four seasons = <b>Rate</b> (points per full game of snaps) × <b>Role</b> (share of snaps in healthy weeks; 0 if out of the league). It averages two learned models that share the same role inputs: today's depth chart, his snap share in weeks the team's regular starters all played (and in weeks they didn't), his top same-position rival's healthy role, injury status and weeks out, how long he and his rival have been out, and both players' contracts (cap %, guarantees, years left, including whether the rival's deal is expiring or he's aging out). One adds every deep stat above with 2013+ coverage; the other sticks to usage. Both are trained on every 2013–2025 player-season as it looked at Week 11 and at season's end. Trade value = projected points over your lineup's replacement starter for 2027–30, each later year discounted, mapped onto KTC's 0–10,000 scale by rank.</p><div class="scroll"><table><thead><tr><th>Backtest (train ≤2018, test 2019–21 at Week 11)</th><th class="r">Players</th><th class="r">Just PPG</th><th class="r">Previous model</th><th class="r">Usage + role model</th><th class="r">Deep-stat model</th><th class="r"><b>Averaged (used)</b></th><th class="r">Vets 28+</th></tr></thead><tbody>${Object.entries(B).map(([h,b])=>`<tr><td>${h} season${h>1?'s':''} ahead</td><td class="r">${b.n}</td><td class="r">${b.naive_rho}</td><td class="r">${b.old_rho}</td><td class="r">${b.compact_rho}</td><td class="r">${b.deep_rho}</td><td class="r"><b>${b.ens_rho}</b></td><td class="r">${b.ens_vet}</td></tr>`).join('')}</tbody></table></div><p class="note">Rank correlation with what players actually scored per healthy week. What the deep model leans on most (drop in accuracy when the input is scrambled): ${Object.entries(imp).slice(0,14).map(([k,v])=>esc(FLAB[k]||LAB[k]||k)).join(' · ')}.</p>`}
 
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));for(const v of['v26','v27','vtr','vkt','vout','vres'])document.getElementById(v).classList.toggle('hide',v!==t.dataset.v)});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));for(const v of['v26','v27','vtr','vkt','vout','vres','vvp','vbt'])document.getElementById(v).classList.toggle('hide',v!==t.dataset.v)});
 fetch('data.json').then(r=>r.json()).then(data=>{D=data;try{mbOverlay(D)}catch(e){console.error(e)}byId=new Map(D.players.map(p=>[p.id,p]));W0=D.weights;W=JSON.parse(JSON.stringify(W0));try{const s=JSON.parse(localStorage.getItem('mbW2')||'null');if(s)W=s}catch(e){}
  rescore();document.getElementById('asof').textContent=`Stats through Week ${D.lastweek} · Sleeper rosters and Week 12 projections read ${D.asof} · ${D.players.length} qualified players (4+ games)`;document.getElementById('lw').textContent=D.lastweek;try{mbLiveUI(D)}catch(e){console.error(e)}
  document.getElementById('lgStrip').innerHTML=D.leagues.map(L=>`<a href="#L${esc(L.id)}"><b>${esc(L.rec)}</b>${esc(L.name.replace(' 2026',''))}${L.winp!=null?' · '+L.winp+'%':''}</a>`).join('');
@@ -706,6 +730,59 @@ function open(){last=document.activeElement;pb.hidden=false;document.body.style.
 function close(){pb.hidden=true;document.body.style.overflow='';if(last)last.focus()}
 document.getElementById('pbOpen').onclick=open;document.getElementById('pbClose').onclick=close;
 pb.addEventListener('click',function(e){if(e.target===pb)close()});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pb.hidden)close()});if(location.hash==='#playbook')open();})();
+</script>
+<script>
+/* ---------- Value+ and Model test tabs (valueplus.json) ---------- */
+(function(){
+let V=null;const S={pos:'ALL',hz:1,q:'',mine:false,spos:'WR',yr:2025,bpos:'ALL'};
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const sg=(v,d=2)=>v==null?'–':(v>0?'+':'')+v.toFixed(d);
+const cc=(v,b)=>v==null?'–':`<span style="color:${v>0?'#5fd38d':'var(--acc)'};${b?'font-weight:700':''}">${sg(v)}</span>`;
+function chip(v){if(v==null)return'–';const c=v>=150?'#2fbf71':v>=115?'#5fd38d':v>=90?'var(--ink)':v>=70?'#f0a35e':'var(--acc)';const bg=v>=115?'rgba(47,191,113,.14)':v<90?'rgba(240,120,60,.12)':'var(--panel2)';
+ return`<b style="display:inline-block;min-width:44px;text-align:center;padding:2px 7px;border-radius:7px;background:${bg};color:${c};font-variant-numeric:tabular-nums">${v}</b>`}
+function seg(el,opts,cur,cb){el.innerHTML=opts.map(([v,t])=>`<button aria-pressed="${v===cur}" data-v="${E(v)}">${E(t)}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>cb(isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v))}
+const ageTxt=p=>{const[a,b]=V.ageb[p];return`${p} young ≤${a}, prime ${a+1}–${b}, vet ${b+1}+`};
+
+function vpRender(){if(!V)return;
+ if(!V._m){try{if(typeof D!=='undefined'&&D&&D.players){const m=new Set(D.players.filter(p=>(p.mine||[]).length).map(p=>p.id));V.players.forEach(p=>{p.mine=m.has(p.id)?1:0});V._m=1}}catch(e){}}
+ seg($('vpPos'),[['ALL','All'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],S.pos,v=>{S.pos=v;vpRender()});
+ seg($('vpHz'),[[1,'2027'],[2,'2028']],S.hz,v=>{S.hz=v;vpRender()});
+ const q=S.q.toLowerCase(),two=S.hz===2;
+ let rows=V.players.filter(p=>(S.pos==='ALL'||p.pos===S.pos)&&(!S.mine||p.mine)&&(!q||(p.n+' '+(p.tm||'')).toLowerCase().includes(q))&&(!two||p.vp2!=null));
+ rows=rows.slice().sort((a,b)=>two?(b.p2-a.p2):(b.p1-a.p1));
+ const posRank={};const allSorted=V.players.filter(p=>!two||p.vp2!=null).slice().sort((a,b)=>two?(b.p2-a.p2):(b.p1-a.p1));const ovr=new Map();allSorted.forEach((p,i)=>{posRank[p.pos]=(posRank[p.pos]||0)+1;ovr.set(p.id,[i+1,posRank[p.pos]])});
+ $('vpHead').textContent=`${S.pos==='ALL'?'Every player':S.pos+'s'}, ranked by projected ${two?'2028':'2027'} PPG`;
+ $('vpTbl').innerHTML=`<thead><tr><th class="r">#</th><th class="pl">Player</th><th class="r">Pos rk</th><th>Based on</th><th class="r">PPG now</th><th class="r">Proj ${two?'2028':'2027'} PPG</th><th class="r">Value+</th><th class="r">${two?'2027':'2028'} Value+</th><th>What's driving it (PPG vs average)</th></tr></thead><tbody>`+
+  rows.slice(0,400).map(p=>{const[o,pr]=ovr.get(p.id)||['',''];const pp=two?p.p2:p.p1,vv=two?p.vp2:p.vp,alt=two?p.vp:p.vp2;
+  return`<tr><td class="r">${o}</td><td class="pl" style="white-space:normal;min-width:150px"><b>${E(p.n)}</b>${p.mine?' <span class="mine">●</span>':''}<div class="pos">${E(p.pos)} · ${E(p.tm||'FA')} · age ${p.age??'–'} · ${p.bk}</div></td><td class="r">${E(p.pos)}${pr}</td><td class="pos" style="white-space:nowrap">${p.b} · ${p.gp} g${p.b<2026?' <span title="Missed most of 2026, so projected from his 2025 season with the two-year model">⚠</span>':''}</td><td class="r">${p.ppg.toFixed(1)}</td><td class="r"><b>${pp.toFixed(1)}</b></td><td class="r">${chip(vv)}</td><td class="r">${alt==null?'–':alt}</td>
+  <td style="white-space:normal;min-width:230px;font-size:12px">${p.dr.map(([l,v])=>`<span style="color:${v>0?'#5fd38d':'var(--acc)'}">${E(l)} ${sg(v,1)}</span>`).join(' · ')}</td></tr>`}).join('')+'</tbody>';
+ $('vpFoot').innerHTML=`${rows.length} players${rows.length>400?' (showing the top 400)':''}. <b>100 = the average NFL starter at his position</b> (the top ${V.nstart.QB} QBs, ${V.nstart.RB} RBs, ${V.nstart.WR} WRs and ${V.nstart.TE} TEs by projection), so 150 means he projects for 50% more PPG than the typical starter at his spot. Value+ compares players within a position; for cross-position rank use projected PPG (the # column). ⚠ = played under 4 games in 2026, so he's projected from 2025 with the two-year model and has no 2028 number. 2028 projections are noisier for everyone.`;
+ const st=(V.stats[S.spos]||[]).slice().sort((a,b)=>(b.edge??9)-(a.edge??9));
+ seg($('vpSPos'),[['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],S.spos,v=>{S.spos=v;vpRender()});$('vpAgeB').textContent=['QB','RB','WR','TE'].map(ageTxt).join('; ');
+ $('vpStats').innerHTML='<thead><tr><th class="pl">Stat</th><th>Years</th><th class="r">n</th><th class="r">Sticky</th><th class="r">Predicts</th><th class="r">Edge</th><th class="r">2 yrs</th><th class="r">Young</th><th class="r">Prime</th><th class="r">Vet</th><th class="r">Model weight<div class="pos">young / prime / vet</div></th></tr></thead><tbody>'+
+  st.map(r=>`<tr><td class="pl" style="white-space:normal;min-width:170px">${E(r.label)}</td><td>${E(r.yrs)}</td><td class="r">${r.n}</td><td class="r">${sg(r.stick)}</td><td class="r">${sg(r.pred)}</td><td class="r">${r.edge==null?'<span class="pos">baseline</span>':cc(r.edge,Math.abs(r.edge)>=.05&&r.n>=300)}</td><td class="r">${cc(r.two)}</td><td class="r">${cc(r.young)}</td><td class="r">${cc(r.prime)}</td><td class="r">${cc(r.vet)}</td><td class="r" style="white-space:nowrap">${sg(r.w_young)} / ${sg(r.w_prime)} / ${sg(r.w_vet)}</td></tr>`).join('')+'</tbody>'}
+
+function btRender(){if(!V)return;const B=V.bt;
+ $('btSum').innerHTML='<thead><tr><th>Season</th><th class="r">Hits: model</th><th class="r">Hits: last yr PPG</th><th class="r">Rank corr.: model</th><th class="r">Rank corr.: last yr PPG</th><th class="r">Error: model</th><th class="r">Error: last yr PPG</th><th class="r">Rookies in actual top 100</th><th class="r">Rank corr. QB / RB / WR / TE (model vs last yr)</th></tr></thead><tbody>'+
+  B.map(b=>{const m=b.m,w=(x,y,lo)=>`<b style="color:${(lo?x<y:x>y)?'#5fd38d':x===y?'var(--ink)':'var(--acc)'}">${x}</b>`;return`<tr><td>${m.yr}</td><td class="r">${w(m.model_hits,m.naive_hits)}</td><td class="r">${m.naive_hits}</td><td class="r">${w(m.model_rho,m.naive_rho)}</td><td class="r">${m.naive_rho}</td><td class="r">${w(m.model_mae,m.naive_mae,1)}</td><td class="r">${m.naive_mae}</td><td class="r">${m.rookies_in_top100}</td><td class="r" style="white-space:nowrap">${['QB','RB','WR','TE'].map(p=>`${m['rho_'+p].toFixed(2)}<span class="pos">/${m['nrho_'+p].toFixed(2)}</span>`).join(' · ')}</td></tr>`}).join('')+
+  (()=>{const a=k=>(B.reduce((s,b)=>s+b.m[k],0)/B.length);return`<tr style="border-top:2px solid var(--line)"><td><b>Average</b></td><td class="r"><b>${a('model_hits').toFixed(1)}</b></td><td class="r">${a('naive_hits').toFixed(1)}</td><td class="r"><b>${a('model_rho').toFixed(3)}</b></td><td class="r">${a('naive_rho').toFixed(3)}</td><td class="r"><b>${a('model_mae').toFixed(2)}</b></td><td class="r">${a('naive_mae').toFixed(2)}</td><td class="r">${a('rookies_in_top100').toFixed(1)}</td><td></td></tr>`})()+'</tbody>';
+ seg($('btYr'),B.map(b=>[b.m.yr,String(b.m.yr)]),S.yr,v=>{S.yr=v;btRender()});seg($('btPos'),[['ALL','All'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],S.bpos,v=>{S.bpos=v;btRender()});
+ const b=B.find(x=>x.m.yr===S.yr);const f=p=>S.bpos==='ALL'||p.pos===S.bpos;const hit='background:rgba(47,191,113,.12)';
+ $('btLH').innerHTML=`Model top 100 for ${S.yr} <span class="pos">(from ${S.yr-1} stats) · ${b.m.model_hits} hits</span>`;
+ $('btRH').innerHTML=`Actual ${S.yr} top 100 <span class="pos">(total PPR points)</span>`;
+ $('btL').innerHTML='<thead><tr><th class="r">#</th><th class="pl">Player</th><th class="r">'+(S.yr-1)+' PPG</th><th class="r">Proj PPG</th><th class="r">Value+</th><th class="r">Actual PPG</th><th class="r">Actual finish</th></tr></thead><tbody>'+
+  b.model.filter(f).map(p=>`<tr style="${p.ar&&p.ar<=100?hit:''}"><td class="r">${p.r}</td><td class="pl"><b>${E(p.n)}</b><div class="pos">${E(p.pos)} · ${E(p.tm)} · age ${p.age}</div></td><td class="r">${p.lp}</td><td class="r"><b>${p.pr}</b></td><td class="r">${chip(p.vp)}</td><td class="r">${p.appg??'–'}${p.agp!=null&&p.agp<10?`<div class="pos">${p.agp} g</div>`:''}</td><td class="r">${p.ar?'#'+p.ar:'<span class="pos">didn\'t play</span>'}</td></tr>`).join('')+'</tbody>';
+ $('btR').innerHTML='<thead><tr><th class="r">#</th><th class="pl">Player</th><th class="r">PPR pts</th><th class="r">G</th><th class="r">PPG</th><th class="r">Model had him</th><th class="r">Value+</th></tr></thead><tbody>'+
+  b.actual.filter(f).map(p=>`<tr style="${p.mr&&p.mr<=100?hit:''}"><td class="r">${p.r}</td><td class="pl"><b>${E(p.n)}</b><div class="pos">${E(p.pos)} · ${E(p.tm)}</div></td><td class="r">${p.fp}</td><td class="r">${p.gp}</td><td class="r">${p.ppg}</td><td class="r">${p.mr?'#'+p.mr:'<span class="pos">not ranked: rookie or under 6 g in '+(S.yr-1)+'</span>'}</td><td class="r">${chip(p.vp)}</td></tr>`).join('')+'</tbody>'}
+
+fetch('valueplus.json').then(r=>r.json()).then(d=>{V=d;
+ const n=Object.values(V.n_train).reduce((a,b)=>a+b,0);
+ $('vpIntro').innerHTML=`Projects every player's PPR points per game for 2027 (and 2028) from the advanced stats on the Research tab: every QB, RB, WR and TE season since 2006 (${n.toLocaleString()} player-seasons with 6+ games), as of ${E(V.asof)}. A separate ridge model per position, with stat weights that change for young, prime and vet players, plus age, experience, games played and draft slot. Value+ puts that projection on a 100 scale. Model inputs are built from nflverse play-by-play, Next Gen Stats (2016+), PFR advanced (2018+), snap counts (2012+) and Vegas lines; xFP is computed from play-by-play (expected PPR points by air yards, field position, down and distance).`;
+ $('vpQ').oninput=e=>{S.q=e.target.value;vpRender()};$('vpMine').onclick=e=>{S.mine=!S.mine;e.target.setAttribute('aria-pressed',S.mine);vpRender()};
+ vpRender();btRender()}).catch(e=>{$('vpIntro').textContent='Value+ data failed to load: '+e.message});
+document.querySelectorAll('.tab[data-v="vvp"]').forEach(t=>t.addEventListener('click',()=>vpRender()));
+})();
 </script>
 </body>
 </html>
