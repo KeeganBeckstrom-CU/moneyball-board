@@ -171,87 +171,88 @@ def build(last_target):
     return M
 
 
-# ---------- backtest ----------
-BT = []
-for Y in range(2021, 2026):
-    M = build(Y - 1)
-    preds = []
-    for pos in FEAT:
-        ref = A[(A.pos == pos) & (A.season == Y - 1) & (A.gp >= MING)].copy()
-        ref['pred'], *_ = project(ref, pos, M[pos], ref)
-        ref['vp'] = vplus(ref.pred.values, ref.pred.values, pos)
-        preds.append(ref)
-    P = pd.concat(preds).sort_values('pred', ascending=False).reset_index(drop=True)
-    P['mrank'] = np.arange(1, len(P) + 1)
-    act = A[A.season == Y].sort_values('fp', ascending=False).reset_index(drop=True)
-    act['arank'] = np.arange(1, len(act) + 1)
-    Pm = P.merge(act[['player_id', 'arank', 'fp', 'gp', 'ppg']].rename(columns={'fp': 'a_fp', 'gp': 'a_gp', 'ppg': 'a_ppg'}), on='player_id', how='left')
-    am = act.merge(P[['player_id', 'mrank', 'pred', 'vp']], on='player_id', how='left')
-    topA = set(act.player_id[:100])
-    both = Pm[Pm.a_gp >= MING]
-    met = {'yr': Y, 'model_hits': len(set(P.player_id[:100]) & topA),
-           'naive_hits': len(set(P.sort_values('ppg', ascending=False).player_id[:100]) & topA),
-           'model_rho': r3(spearmanr(both.pred, both.a_ppg)[0]), 'naive_rho': r3(spearmanr(both.ppg, both.a_ppg)[0]),
-           'model_mae': round(float(np.abs(both.pred - both.a_ppg).mean()), 2),
-           'naive_mae': round(float(np.abs(both.ppg - both.a_ppg).mean()), 2), 'n': int(len(both)),
-           'rookies_in_top100': int((~act[:100].player_id.isin(P.player_id)).sum())}
-    for pos in FEAT:
-        b = both[both.pos == pos]
-        met['rho_' + pos] = r3(spearmanr(b.pred, b.a_ppg)[0]); met['nrho_' + pos] = r3(spearmanr(b.ppg, b.a_ppg)[0])
-    BT.append({'m': met,
-               'model': [{'r': int(x.mrank), 'id': x.player_id, 'n': x.name, 'pos': x.pos, 'tm': x.team, 'age': r3(x.age),
-                          'pr': round(float(x.pred), 1), 'vp': int(round(x.vp)), 'lp': round(float(x.ppg), 1),
-                          'ar': None if pd.isna(x.arank) else int(x.arank), 'appg': None if pd.isna(x.a_ppg) else round(float(x.a_ppg), 1),
-                          'agp': None if pd.isna(x.a_gp) else int(x.a_gp)} for x in Pm.head(100).itertuples()],
-               'actual': [{'r': int(x.arank), 'id': x.player_id, 'n': x.name, 'pos': x.pos, 'tm': x.team, 'fp': round(float(x.fp), 1),
-                           'gp': int(x.gp), 'ppg': round(float(x.ppg), 1), 'mr': None if pd.isna(x.mrank) else int(x.mrank),
-                           'vp': None if pd.isna(x.vp) else int(round(x.vp))} for x in am.head(100).itertuples()]})
-    print(met)
+if __name__ == '__main__':
+    # ---------- backtest ----------
+    BT = []
+    for Y in range(2021, 2026):
+        M = build(Y - 1)
+        preds = []
+        for pos in FEAT:
+            ref = A[(A.pos == pos) & (A.season == Y - 1) & (A.gp >= MING)].copy()
+            ref['pred'], *_ = project(ref, pos, M[pos], ref)
+            ref['vp'] = vplus(ref.pred.values, ref.pred.values, pos)
+            preds.append(ref)
+        P = pd.concat(preds).sort_values('pred', ascending=False).reset_index(drop=True)
+        P['mrank'] = np.arange(1, len(P) + 1)
+        act = A[A.season == Y].sort_values('fp', ascending=False).reset_index(drop=True)
+        act['arank'] = np.arange(1, len(act) + 1)
+        Pm = P.merge(act[['player_id', 'arank', 'fp', 'gp', 'ppg']].rename(columns={'fp': 'a_fp', 'gp': 'a_gp', 'ppg': 'a_ppg'}), on='player_id', how='left')
+        am = act.merge(P[['player_id', 'mrank', 'pred', 'vp']], on='player_id', how='left')
+        topA = set(act.player_id[:100])
+        both = Pm[Pm.a_gp >= MING]
+        met = {'yr': Y, 'model_hits': len(set(P.player_id[:100]) & topA),
+               'naive_hits': len(set(P.sort_values('ppg', ascending=False).player_id[:100]) & topA),
+               'model_rho': r3(spearmanr(both.pred, both.a_ppg)[0]), 'naive_rho': r3(spearmanr(both.ppg, both.a_ppg)[0]),
+               'model_mae': round(float(np.abs(both.pred - both.a_ppg).mean()), 2),
+               'naive_mae': round(float(np.abs(both.ppg - both.a_ppg).mean()), 2), 'n': int(len(both)),
+               'rookies_in_top100': int((~act[:100].player_id.isin(P.player_id)).sum())}
+        for pos in FEAT:
+            b = both[both.pos == pos]
+            met['rho_' + pos] = r3(spearmanr(b.pred, b.a_ppg)[0]); met['nrho_' + pos] = r3(spearmanr(b.ppg, b.a_ppg)[0])
+        BT.append({'m': met,
+                   'model': [{'r': int(x.mrank), 'id': x.player_id, 'n': x.name, 'pos': x.pos, 'tm': x.team, 'age': r3(x.age),
+                              'pr': round(float(x.pred), 1), 'vp': int(round(x.vp)), 'lp': round(float(x.ppg), 1),
+                              'ar': None if pd.isna(x.arank) else int(x.arank), 'appg': None if pd.isna(x.a_ppg) else round(float(x.a_ppg), 1),
+                              'agp': None if pd.isna(x.a_gp) else int(x.a_gp)} for x in Pm.head(100).itertuples()],
+                   'actual': [{'r': int(x.arank), 'id': x.player_id, 'n': x.name, 'pos': x.pos, 'tm': x.team, 'fp': round(float(x.fp), 1),
+                               'gp': int(x.gp), 'ppg': round(float(x.ppg), 1), 'mr': None if pd.isna(x.mrank) else int(x.mrank),
+                               'vp': None if pd.isna(x.vp) else int(round(x.vp))} for x in am.head(100).itertuples()]})
+        print(met)
 
-# ---------- current (2026 stats -> 2027/2028) ----------
-M = build(CUR - 1)
-board = json.load(open(os.path.join(HERE, '..', 'data.json')))
-BP = {p['id']: p for p in board['players']}
-out, FORM = [], {}
-for pos in FEAT:
-    m = M[pos]; W = m['W']
-    ref = A[(A.pos == pos) & (A.season == CUR) & (A.gp >= MING_CUR)].copy()
-    old = A[(A.pos == pos) & (A.season == CUR - 1) & (A.gp >= MING) & ~A.player_id.isin(ref.player_id)].copy()
-    ref25 = A[(A.pos == pos) & (A.season == CUR - 1) & (A.gp >= MING)]
-    ref['p1'], parts, den, ref['es'], ref['zp'] = project(ref, pos, m, ref, 1)
-    ref['p2'], *_ = project(ref, pos, m, ref, 2)
-    old['p1'], parts_o, den_o, old['es'], old['zp'] = project(old, pos, m, ref25, 2)
-    old['p2'] = np.nan
-    allp1 = np.r_[ref.p1.values, old.p1.values]
-    ref['vp'] = vplus(ref.p1.values, allp1, pos); old['vp'] = vplus(old.p1.values, allp1, pos)
-    ref['vp2'] = vplus(ref.p2.values, ref.p2.values, pos)
-    S = starters(ref, pos)
-    FORM[pos] = {'stats': [{'stat': f, 'label': LAB[f], 'w': w, 'mu': r3(S[f].mean()), 'sd': r3(S[f].std())} for f, w in W.items()],
-                 'c1': [round(float(v), 2) for v in m['c1']], 'c2': [round(float(v), 2) for v in m['c2']],
-                 'ppg_mu': r3(S.ppg.mean()), 'ppg_sd': r3(S.ppg.std())}
-    for D, PT, DN, base in ((ref, parts, den, CUR), (old, parts_o, den_o, CUR - 1)):
-        for i, x in enumerate(D.itertuples()):
-            contrib = []
-            for f, (z, wt) in PT.items():
-                if not np.isnan(z[i]) and DN[i] > 0:
-                    contrib.append([LAB[f], round(float(z[i]), 1), round(float(wt[i] * z[i] / DN[i]), 3)])
-            contrib.sort(key=lambda c: -abs(c[2]))
-            bp = BP.get(x.player_id, {})
-            out.append({'id': x.player_id, 'n': x.name, 'pos': pos, 'tm': bp.get('tm') or x.team, 'age': r3(x.age), 'b': base,
-                        'gp': int(x.gp), 'ppg': round(float(x.ppg), 1), 'p1': round(float(x.p1), 1), 'vp': int(round(x.vp)),
-                        'p2': None if pd.isna(x.p2) else round(float(x.p2), 1), 'vp2': None if base < CUR else int(round(x.vp2)),
-                        'bk': x.bucket, 'es': round(float(x.es), 2), 'zp': round(float(x.zp), 2), 'mine': len(bp.get('mine') or []), 'dr': contrib[:4]})
-STATS = {pos: M[pos]['rows'] for pos in FEAT}
-for pos in FEAT:
-    for r in STATS[pos]:
-        w = M[pos]['W'].get(r['stat'])
-        r['in'] = bool(w)
-out.sort(key=lambda r: -r['p1'])
-wk = int(pd.read_csv('/home/claude/vp/raw/week_2026.csv', usecols=['week']).week.max())
-json.dump({'asof': f'{CUR} through Week {wk}', 'stats': STATS, 'ageb': AGEB, 'players': out, 'bt': BT, 'formula': FORM,
-           'nstart': NSTART, 'scale': SCALE, 'n_train': {p: int(((A.pos == p) & (A.gp >= MING) & (A.gp_n >= MING)).sum()) for p in FEAT}},
-          open(os.path.join(HERE, '..', 'valueplus.json'), 'w'), separators=(',', ':'), allow_nan=False)
-for pos in FEAT:
-    print(pos, [(s['label'][:22], s['w']['prime']) for s in FORM[pos]['stats']], FORM[pos]['c1'])
-for r in out[:20]:
-    print(r['n'], r['pos'], r['ppg'], r['p1'], r['vp'], r['vp2'], r['dr'][:2])
+    # ---------- current (2026 stats -> 2027/2028) ----------
+    M = build(CUR - 1)
+    board = json.load(open(os.path.join(HERE, '..', 'data.json')))
+    BP = {p['id']: p for p in board['players']}
+    out, FORM = [], {}
+    for pos in FEAT:
+        m = M[pos]; W = m['W']
+        ref = A[(A.pos == pos) & (A.season == CUR) & (A.gp >= MING_CUR)].copy()
+        old = A[(A.pos == pos) & (A.season == CUR - 1) & (A.gp >= MING) & ~A.player_id.isin(ref.player_id)].copy()
+        ref25 = A[(A.pos == pos) & (A.season == CUR - 1) & (A.gp >= MING)]
+        ref['p1'], parts, den, ref['es'], ref['zp'] = project(ref, pos, m, ref, 1)
+        ref['p2'], *_ = project(ref, pos, m, ref, 2)
+        old['p1'], parts_o, den_o, old['es'], old['zp'] = project(old, pos, m, ref25, 2)
+        old['p2'] = np.nan
+        allp1 = np.r_[ref.p1.values, old.p1.values]
+        ref['vp'] = vplus(ref.p1.values, allp1, pos); old['vp'] = vplus(old.p1.values, allp1, pos)
+        ref['vp2'] = vplus(ref.p2.values, ref.p2.values, pos)
+        S = starters(ref, pos)
+        FORM[pos] = {'stats': [{'stat': f, 'label': LAB[f], 'w': w, 'mu': r3(S[f].mean()), 'sd': r3(S[f].std())} for f, w in W.items()],
+                     'c1': [round(float(v), 2) for v in m['c1']], 'c2': [round(float(v), 2) for v in m['c2']],
+                     'ppg_mu': r3(S.ppg.mean()), 'ppg_sd': r3(S.ppg.std())}
+        for D, PT, DN, base in ((ref, parts, den, CUR), (old, parts_o, den_o, CUR - 1)):
+            for i, x in enumerate(D.itertuples()):
+                contrib = []
+                for f, (z, wt) in PT.items():
+                    if not np.isnan(z[i]) and DN[i] > 0:
+                        contrib.append([LAB[f], round(float(z[i]), 1), round(float(wt[i] * z[i] / DN[i]), 3)])
+                contrib.sort(key=lambda c: -abs(c[2]))
+                bp = BP.get(x.player_id, {})
+                out.append({'id': x.player_id, 'n': x.name, 'pos': pos, 'tm': bp.get('tm') or x.team, 'age': r3(x.age), 'b': base,
+                            'gp': int(x.gp), 'ppg': round(float(x.ppg), 1), 'p1': round(float(x.p1), 1), 'vp': int(round(x.vp)),
+                            'p2': None if pd.isna(x.p2) else round(float(x.p2), 1), 'vp2': None if base < CUR else int(round(x.vp2)),
+                            'bk': x.bucket, 'es': round(float(x.es), 2), 'zp': round(float(x.zp), 2), 'mine': len(bp.get('mine') or []), 'dr': contrib[:4]})
+    STATS = {pos: M[pos]['rows'] for pos in FEAT}
+    for pos in FEAT:
+        for r in STATS[pos]:
+            w = M[pos]['W'].get(r['stat'])
+            r['in'] = bool(w)
+    out.sort(key=lambda r: -r['p1'])
+    wk = int(pd.read_csv('/home/claude/vp/raw/week_2026.csv', usecols=['week']).week.max())
+    json.dump({'asof': f'{CUR} through Week {wk}', 'stats': STATS, 'ageb': AGEB, 'players': out, 'bt': BT, 'formula': FORM,
+               'nstart': NSTART, 'scale': SCALE, 'n_train': {p: int(((A.pos == p) & (A.gp >= MING) & (A.gp_n >= MING)).sum()) for p in FEAT}},
+              open(os.path.join(HERE, '..', 'valueplus.json'), 'w'), separators=(',', ':'), allow_nan=False)
+    for pos in FEAT:
+        print(pos, [(s['label'][:22], s['w']['prime']) for s in FORM[pos]['stats']], FORM[pos]['c1'])
+    for r in out[:20]:
+        print(r['n'], r['pos'], r['ppg'], r['p1'], r['vp'], r['vp2'], r['dr'][:2])

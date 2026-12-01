@@ -115,7 +115,7 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
   <h1>Moneyball Fantasy Board</h1>
   <p class="sub" id="asof"></p>
   <div class="lg" id="lgStrip"></div>
-  <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-v="v26">Rest of 2026</button><button class="tab" role="tab" aria-selected="false" data-v="v27">2027 / Dynasty</button><button class="tab" role="tab" aria-selected="false" data-v="vtr">Trade calculator</button><button class="tab" role="tab" aria-selected="false" data-v="vkt">Model vs KTC</button><button class="tab" role="tab" aria-selected="false" data-v="vout">Outliers</button><button class="tab" role="tab" aria-selected="false" data-v="vres">Research</button><button class="tab" role="tab" aria-selected="false" data-v="vvp">Value+</button><button class="tab" role="tab" aria-selected="false" data-v="vbt">Model test</button></div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-v="v26">Rest of 2026</button><button class="tab" role="tab" aria-selected="false" data-v="v27">2027 / Dynasty</button><button class="tab" role="tab" aria-selected="false" data-v="vtr">Trade calculator</button><button class="tab" role="tab" aria-selected="false" data-v="vkt">Model vs KTC</button><button class="tab" role="tab" aria-selected="false" data-v="vout">Outliers</button><button class="tab" role="tab" aria-selected="false" data-v="vres">Research</button><button class="tab" role="tab" aria-selected="false" data-v="vtv">True Value</button><button class="tab" role="tab" aria-selected="false" data-v="vvp">Value+</button><button class="tab" role="tab" aria-selected="false" data-v="vbt">Model test</button></div>
 </div></header>
 
 <main>
@@ -246,6 +246,25 @@ footer{padding:24px 0 40px;color:var(--mute);font-size:13px}
     <div class="card"><h3>Injuries: what happens the next season</h3><div id="resInj"></div></div>
   </div>
   <div class="card" style="margin-top:12px"><h3>The trade model</h3><div id="resModel"></div></div>
+</div></section>
+</div>
+<div id="vtv" class="hide">
+<section><div class="wrap">
+  <h2>True Value: dynasty rankings</h2>
+  <p class="note" id="tvIntro">Loading…</p>
+  <div class="controls"><select id="tvFmt" aria-label="League format"></select><button class="btn" id="tvTep" aria-pressed="false">TE premium</button>
+   <label class="note" style="margin:0;display:flex;align-items:center;gap:6px">Future years worth <input type="range" id="tvDisc" min="60" max="100" step="1" value="85" aria-label="Future-year discount"> <b id="tvDiscV">×0.85</b></label></div>
+  <div class="controls"><div class="seg" id="tvPos"></div><input type="search" id="tvQ" placeholder="Player or team" aria-label="Search True Value"><button class="btn" id="tvMine" aria-pressed="false">Mine only</button><button class="btn" id="tvRk" aria-pressed="false">Include rookies with no snaps</button></div>
+  <div class="card" style="margin-top:10px"><h3 id="tvHead">Overall</h3><div class="scroll"><table id="tvTbl"></table></div><p class="note" id="tvFoot"></p></div>
+  <div class="card" style="margin-top:12px"><h3>How True Value is built</h3><div id="tvForm"></div><div class="controls" style="margin:6px 0 0"><div class="seg" id="tvFPos"></div></div><div id="tvCoef"></div></div>
+  <div class="card" style="margin-top:12px"><h3>Dynasty test: would it have worked?</h3>
+   <p class="note">Rebuilt using only seasons up to the base year, then ranked every player by 4-year True Value (12-team superflex) and compared with what they actually produced the next four seasons, scored the same way (points above replacement, ×0.85 per later year). The yardstick is "last season's production carried forward 4 years with no aging".</p>
+   <div class="scroll"><table id="tvBtSum"></table></div>
+   <div class="controls" style="margin-top:10px"><div class="seg" id="tvBtYr"></div></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:14px">
+    <div><h3 id="tvBtLH" style="margin:4px 0"></h3><div class="scroll"><table id="tvBtL"></table></div></div>
+    <div><h3 id="tvBtRH" style="margin:4px 0"></h3><div class="scroll"><table id="tvBtR"></table></div></div>
+   </div></div>
 </div></section>
 </div>
 <div id="vvp" class="hide">
@@ -460,7 +479,7 @@ function dynCalc(p,fmt=DP.fmt,tep=DP.tep){const T=vorTable(fmt,tep);const vor=pp
  const padj=DP.dc/100*dcz(p)+DP.hs/100*hsz(p);const tr=num(p.x4)&&num(p.xfpg)?Math.max(-1,Math.min(1,(p.x4-p.xfpg)/Math.max(p.xfpg,5)/.25)):0;const tadj=DP.tr/100*tr;
  const PT=projTable(fmt,tep);const pv=pvor(p,PT.repl,tep);const ps=num(pv)?Math.max(-25,pv/PT.top*100):null;const mw=num(ps)?(hasT?DP.pw/100:1):0;const blend=mw*ps+(1-mw)*core*win;
  const qm=p.pos==='QB'?DP.qbm/100:1;const dvC=blend*(1+padj)*(1+tadj)*qm,dvT=num(ps)?Math.max(0,ps)*qm:0;return{vor,vp,core,win,padj,tadj,ytd,pdec,pv,ps,mw,qm,blend,hasT,dvC,dvT,dv:DP.vm==='trade'?dvT:dvC}}
-const fmtOf=L=>LGLU[L.id]||'10|1|2|2|1|2|1';const tepOf=L=>/TEP/.test(L.fmt);
+const fmtOf=L=>LGLU[L.id]||'10|1|2|2|1|2|1';const tepOf=L=>/TEP/.test(L.fmt);window.MBX={PRESET,LGLU,fmtOf,tepOf,alloc:(v,l)=>alloc(v,l),getD:()=>D};
 function rescore(){VCr();for(const p of D.players){const w=W[p.pos];const has=num(p['p_xfp_g']);let t=0,s=0;if(has)for(const k in w){t+=w[k];s+=w[k]*(p['p_'+k]??0)}p.sc=has&&t?s/t:null;p.st=num(p.sc)?p.sc*.75+poPct(p)*.25:null;const c=dynCalc(p);p.vor=c.vor;p.vp=c.vp;p.core=c.core;p.win=c.win;p.padj=c.padj;p.tadj=c.tadj;p.ytd=c.ytd;p.pdec=c.pdec;p.pv=c.pv;p.ps=c.ps;p.dv=c.dv;p.pp1=rateOf(p,1);p.pp2=rateOf(p,2);p.pp3=rateOf(p,3)}}
 /* display percentiles per position per key */
 const PCT={};
@@ -689,7 +708,7 @@ function resRender(){const R=D.research;if(!R)return;const pos=RS0.pos;const st=
  const I=R.injuries;document.getElementById('resInj').innerHTML=pos4.map(P=>`<div style="margin-bottom:10px"><b>${P}</b><div class="pos">Next-season PPG vs expected (from this season's PPG and age), by weeks missed: ${I[P].by_weeks.map(b=>`${esc(b.bucket)} ${b.res>0?'+':''}${b.res} (n ${b.n})`).join(' · ')}</div>${I[P].by_part.length?`<div class="pos">By injury (3+ weeks out): ${I[P].by_part.map(b=>`${esc(b.part)} ${b.res>0?'+':''}${b.res} (n ${b.n})`).join(' · ')}</div>`:''}</div>`).join('')+'<p class="note">2012–2025. Positive = scored more than expected the next season. Long absences hurt WRs and TEs the next year far more than RBs. The trade model gets weeks missed, injury type, injury history and depth-chart competition as inputs, so it learns these effects per player instead of applying a flat penalty.</p>';
  const B=D.bt6||{};const imp=D.importance||{};document.getElementById('resModel').innerHTML=`<p class="note" style="margin-top:0">Projected PPG for each of the next four seasons = <b>Rate</b> (points per full game of snaps) × <b>Role</b> (share of snaps in healthy weeks; 0 if out of the league). It averages two learned models that share the same role inputs: today's depth chart, his snap share in weeks the team's regular starters all played (and in weeks they didn't), his top same-position rival's healthy role, injury status and weeks out, how long he and his rival have been out, and both players' contracts (cap %, guarantees, years left, including whether the rival's deal is expiring or he's aging out). One adds every deep stat above with 2013+ coverage; the other sticks to usage. Both are trained on every 2013–2025 player-season as it looked at Week 11 and at season's end. Trade value = projected points over your lineup's replacement starter for 2027–30, each later year discounted, mapped onto KTC's 0–10,000 scale by rank.</p><div class="scroll"><table><thead><tr><th>Backtest (train ≤2018, test 2019–21 at Week 11)</th><th class="r">Players</th><th class="r">Just PPG</th><th class="r">Previous model</th><th class="r">Usage + role model</th><th class="r">Deep-stat model</th><th class="r"><b>Averaged (used)</b></th><th class="r">Vets 28+</th></tr></thead><tbody>${Object.entries(B).map(([h,b])=>`<tr><td>${h} season${h>1?'s':''} ahead</td><td class="r">${b.n}</td><td class="r">${b.naive_rho}</td><td class="r">${b.old_rho}</td><td class="r">${b.compact_rho}</td><td class="r">${b.deep_rho}</td><td class="r"><b>${b.ens_rho}</b></td><td class="r">${b.ens_vet}</td></tr>`).join('')}</tbody></table></div><p class="note">Rank correlation with what players actually scored per healthy week. What the deep model leans on most (drop in accuracy when the input is scrambled): ${Object.entries(imp).slice(0,14).map(([k,v])=>esc(FLAB[k]||LAB[k]||k)).join(' · ')}.</p>`}
 
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));for(const v of['v26','v27','vtr','vkt','vout','vres','vvp','vbt'])document.getElementById(v).classList.toggle('hide',v!==t.dataset.v)});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));for(const v of['v26','v27','vtr','vkt','vout','vres','vtv','vvp','vbt'])document.getElementById(v).classList.toggle('hide',v!==t.dataset.v)});
 fetch('data.json').then(r=>r.json()).then(data=>{D=data;try{mbOverlay(D)}catch(e){console.error(e)}byId=new Map(D.players.map(p=>[p.id,p]));W0=D.weights;W=JSON.parse(JSON.stringify(W0));try{const s=JSON.parse(localStorage.getItem('mbW2')||'null');if(s)W=s}catch(e){}
  rescore();document.getElementById('asof').textContent=`Stats through Week ${D.lastweek} · Sleeper rosters and Week 12 projections read ${D.asof} · ${D.players.length} qualified players (4+ games)`;document.getElementById('lw').textContent=D.lastweek;try{mbLiveUI(D)}catch(e){console.error(e)}
  document.getElementById('lgStrip').innerHTML=D.leagues.map(L=>`<a href="#L${esc(L.id)}"><b>${esc(L.rec)}</b>${esc(L.name.replace(' 2026',''))}${L.winp!=null?' · '+L.winp+'%':''}</a>`).join('');
@@ -756,7 +775,7 @@ function vpForm(){const F=V.formula[S.fpos],c=F.c1,c2=F.c2;seg($('vpFPos'),[['QB
  <div class="scroll"><table><thead><tr><th class="pl">Edge stat</th><th class="r">Starter avg</th><th class="r">Starter SD</th><th class="r">Weight young</th><th class="r">prime</th><th class="r">vet</th><th class="r">2-yr weight</th></tr></thead><tbody>${F.stats.map(x=>`<tr><td class="pl">${E(x.label)}</td><td class="r">${x.mu}</td><td class="r">${x.sd}</td><td class="r">${cc(x.w.young)}</td><td class="r">${cc(x.w.prime)}</td><td class="r">${cc(x.w.vet)}</td><td class="r">${cc(x.w.two)}</td></tr>`).join('')}</tbody></table></div>
  <p class="note">A negative weight means more of that stat predicts <i>less</i> next year than his PPG suggests: usually luck that regresses (TDs over expected) or a stat that flags a role that doesn't last.</p>`}
 function vpRender(){if(!V)return;vpForm();
- if(!V._m){try{if(typeof D!=='undefined'&&D&&D.players){const m=new Set(D.players.filter(p=>(p.mine||[]).length).map(p=>p.id));V.players.forEach(p=>{p.mine=m.has(p.id)?1:0});V._m=1}}catch(e){}}
+ if(!V._m){try{const D=window.MBX&&MBX.getD();if(D&&D.players){const m=new Set(D.players.filter(p=>(p.mine||[]).length).map(p=>p.id));V.players.forEach(p=>{p.mine=m.has(p.id)?1:0});V._m=1}}catch(e){}}
  seg($('vpPos'),[['ALL','All'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],S.pos,v=>{S.pos=v;vpRender()});
  seg($('vpHz'),[[1,'2027'],[2,'2028']],S.hz,v=>{S.hz=v;vpRender()});
  const q=S.q.toLowerCase(),two=S.hz===2;
@@ -793,6 +812,90 @@ fetch('valueplus.json').then(r=>r.json()).then(d=>{V=d;
  $('vpQ').oninput=e=>{S.q=e.target.value;vpRender()};$('vpMine').onclick=e=>{S.mine=!S.mine;e.target.setAttribute('aria-pressed',S.mine);vpRender()};
  vpRender();btRender()}).catch(e=>{$('vpIntro').textContent='Value+ data failed to load: '+e.message});
 document.querySelectorAll('.tab[data-v="vvp"]').forEach(t=>t.addEventListener('click',()=>vpRender()));
+})();
+</script>
+<script>
+/* ---------- True Value (dynasty.json) ---------- */
+(function(){
+let T=null;const S={fmt:'',lu:'10|1|2|2|1|2|1',tep:false,disc:.85,pos:'ALL',q:'',mine:false,rk:false,fpos:'WR',by:2021};
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);const sp=x=>1.5*Math.log1p(Math.exp(x/1.5));
+const sg=(v,d=2)=>v==null?'–':(v>0?'+':'')+(+v).toFixed(d);
+function seg(el,opts,cur,cb){el.innerHTML=opts.map(([v,t])=>`<button aria-pressed="${v===cur}" data-v="${E(v)}">${E(t)}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>cb(isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v))}
+function chip(v){if(v==null)return'–';const c=v>=150?'#2fbf71':v>=115?'#5fd38d':v>=90?'var(--ink)':v>=70?'#f0a35e':'var(--acc)';const bg=v>=115?'rgba(47,191,113,.14)':v<90?'rgba(240,120,60,.12)':'var(--panel2)';return`<b style="display:inline-block;min-width:44px;text-align:center;padding:2px 7px;border-radius:7px;background:${bg};color:${c};font-variant-numeric:tabular-nums">${v}</b>`}
+const LU=s=>{const[t,QB,RB,WR,TE,FX,SF]=String(s).split('|').map(Number);return{T:t,QB,RB,WR,TE,FX,SF}};
+const tepb=(p,v)=>S.tep&&p.pos==='TE'?.5*(p.rec&&p.ppg?p.rec*(v/Math.max(p.ppg,1)):v*.3):0;
+const grade=g=>g>=14.5?['A','#2fbf71']:g>=12.5?['B','#5fd38d']:g>=10.5?['C','var(--ink)']:g>=8?['D','#f0a35e']:['F','var(--acc)'];
+
+function compute(){const P=T.players,n=T.years.length;const lu=S.lu;
+ for(const p of P){p._v=0;p._yv=[]}
+ const repl=[];
+ for(let h=0;h<n;h++){const vals={};for(const pos of['QB','RB','WR','TE'])vals[pos]=P.filter(p=>p.pos===pos&&p.y[h][1]>=4).map(p=>p.y[h][0]+tepb(p,p.y[h][0])).sort((a,b)=>b-a);
+  const r=MBX.alloc(vals,lu).repl;repl.push(r);
+  for(const p of P){const v=p.y[h][0]+tepb(p,p.y[h][0]);const yv=p.y[h][1]*sp(v-r[p.pos]);p._yv.push(yv);p._v+=Math.pow(S.disc,h)*yv}}
+ const L=LU(lu);const nS=L.T*(L.QB+L.RB+L.WR+L.TE+L.FX+L.SF);
+ const sorted=P.slice().sort((a,b)=>b._v-a._v);const top=sorted.slice(0,nS).map(p=>p._v);const mu=top.reduce((a,b)=>a+b,0)/top.length;const sd=Math.sqrt(top.reduce((a,b)=>a+(b-mu)**2,0)/top.length)||1;
+ const pr={};sorted.forEach((p,i)=>{p._r=i+1;pr[p.pos]=(pr[p.pos]||0)+1;p._pr=pr[p.pos];p._vp=Math.round(100+15*(p._v-mu)/sd)});
+ const sf=L.SF>0||L.QB>1;const k=sorted.filter(p=>(sf?p.ksf:p.k1)>0).sort((a,b)=>(sf?b.ksf-a.ksf:b.k1-a.k1));const kr=new Map(k.map((p,i)=>[p.id,i+1]));for(const p of P)p._kr=kr.get(p.id)||null;
+ return{sorted,repl,nS,mu,sd,sf}}
+
+function tvRender(){if(!T)return;
+ if(!T._m){try{const D=window.MBX&&MBX.getD();if(D&&D.players){const m=new Set(D.players.filter(p=>(p.mine||[]).length).map(p=>p.id));T.players.forEach(p=>{p.mine=m.has(p.id)?1:0});T._m=1;fmtOpts()}}catch(e){}}
+ const R=compute();const q=S.q.toLowerCase();
+ let rows=R.sorted.filter(p=>(S.pos==='ALL'||p.pos===S.pos)&&(!S.mine||p.mine)&&(!q||(p.n+' '+(p.tm||'')).toLowerCase().includes(q))&&(S.rk||p.b>0||p.mine||p._r<=150));
+ seg($('tvPos'),[['ALL','Overall'],['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],S.pos,v=>{S.pos=v;tvRender()});
+ $('tvHead').textContent=S.pos==='ALL'?'Overall: every position ranked by True Value':`${S.pos} rankings`;
+ const yrs=T.years;
+ $('tvTbl').innerHTML=`<thead><tr><th class="r">#</th><th class="r">Pos</th><th class="pl">Player</th><th class="r">True Value</th><th class="r">Dynasty Value+</th>${yrs.map(y=>`<th class="r">${y}<div class="pos">PPG × games</div></th>`).join('')}<th class="r">Role security</th><th class="r">KTC rank</th><th class="r">vs KTC</th></tr></thead><tbody>`+
+  rows.slice(0,350).map(p=>{const gavg=p.y.reduce((a,y)=>a+y[1],0)/p.y.length;const[gl,gc]=grade(gavg);const gap=p._kr?p._kr-p._r:null;
+   const sub=p.b===0?`${p.rs} rookie · pick ${p.pk} · draft-slot prior only`:`${p.b} · ${p.gp} g · ${p.ppg} PPG · own stats ${Math.round(p.tr*100)}%${p.yl!=null&&p.yl>0?` · ${p.yl} yr${p.yl>1?'s':''} left on deal`:p.yl===0&&p.b?' · contract ends':''}`;
+   return`<tr><td class="r"><b>${p._r}</b></td><td class="r">${p.pos}${p._pr}</td><td class="pl" style="white-space:normal;min-width:170px"><b>${E(p.n)}</b>${p.mine?' <span class="mine">●</span>':''}<div class="pos">${E(p.pos)} · ${E(p.tm||'FA')} · age ${p.age}</div><div class="pos">${E(sub)}</div></td>
+   <td class="r"><b>${Math.round(p._v)}</b></td><td class="r">${chip(p._vp)}</td>${p.y.map((y,h)=>`<td class="r" style="white-space:nowrap">${(y[0]+tepb(p,y[0])).toFixed(1)} <span class="pos">× ${Math.round(y[1])}</span></td>`).join('')}
+   <td class="r" title="Projected games per season 2027–30: ${gavg.toFixed(1)}"><b style="color:${gc}">${gl}</b> <span class="pos">${gavg.toFixed(1)} g</span></td><td class="r">${p._kr?'#'+p._kr:'–'}</td><td class="r">${gap==null?'–':`<b style="color:${gap>=15?'#5fd38d':gap<=-15?'var(--acc)':'var(--ink)'}">${gap>0?'+':''}${gap}</b>`}</td></tr>`}).join('')+'</tbody>';
+ const r0=R.repl[0];
+ $('tvFoot').innerHTML=`${rows.length} players${rows.length>350?' (showing 350)':''}. Replacement level for ${yrs[0]} in this format: QB ${r0.QB.toFixed(1)} · RB ${r0.RB.toFixed(1)} · WR ${r0.WR.toFixed(1)} · TE ${r0.TE.toFixed(1)} PPG. <b>Dynasty Value+</b>: 100 = the average of the ${R.nS} players who'd start in this league (every team's lineup), 15 points per standard deviation. <b>vs KTC</b> = KTC rank − True Value rank (green: the model likes him more than the market). Role security grades projected games per season (A 14.5+, B 12.5+, C 10.5+, D 8+), which counts injury risk and the chance he loses the job or the league. Rookies with no snaps are hidden unless rostered, top 150 or switched on.`;
+ tvForm();tvBt()}
+
+function tvForm(){const c=T.coef[S.fpos];
+ $('tvForm').innerHTML=`<ol style="margin:0 0 0 18px;padding:0;line-height:1.7">
+ <li><b>PPG each season</b> (2027–30, separate formula per year and position) = start from his <b>PPG z</b> and <b>Edge score</b> (the Value+ inputs), then add an <b>age curve</b>, draft slot and years in the league. Age is a cubic fit on 2006–25, so each position gets its own peak and decline (table below).</li>
+ <li><b>Games each season</b> = 17 × expected share of games played: this year's and last year's games played (injury history), how good he is, age, draft slot, and his <b>contract</b> (years left, cap %, guaranteed share). A player who misses a season, gets cut or retires counts as 0, so this is also job security.</li>
+ <li><b>Young players and rookies</b>: blended with a draft-capital prior (what players taken at his slot score in that career year), trusting his own stats ${T.trust} NFL games in. Rookies with no snaps are 100% prior.</li>
+ <li><b>Season value</b> = games × (PPG − replacement-level PPG at his position in <i>this</i> league), with a soft floor so depth players keep a little value. Replacement comes from the lineup you pick (starters + flex + superflex + typical bench), plus TE premium if on.</li>
+ <li><b>True Value</b> = 2027 value + ${S.disc.toFixed(2)} × 2028 + ${(S.disc**2).toFixed(2)} × 2029 + ${(S.disc**3).toFixed(2)} × 2030 <span class="pos">(points above replacement; slider sets the discount)</span></li>
+ <li><b>Dynasty Value+</b> = 100 + 15 × (True Value − average starter's) ÷ starters' SD</li></ol>`;
+ seg($('tvFPos'),[['QB','QB'],['RB','RB'],['WR','WR'],['TE','TE']],S.fpos,v=>{S.fpos=v;tvForm()});
+ const ag=T.aging[S.fpos];const ages=Object.keys(ag).map(Number);
+ $('tvCoef').innerHTML=`<div class="scroll"><table><thead><tr><th>Age</th>${ages.map(a=>`<th class="r">${a}</th>`).join('')}</tr></thead><tbody><tr><td>PPG vs age 27</td>${ages.map(a=>`<td class="r" style="color:${ag[a]>0?'#5fd38d':ag[a]<0?'var(--acc)':'var(--ink)'}">${sg(ag[a],1)}</td>`).join('')}</tr></tbody></table></div>
+ <div class="scroll"><table><thead><tr><th class="pl">${S.fpos} PPG formula</th>${T.rate_cols.map(x=>`<th class="r">${E(x)}</th>`).join('')}<th class="r">Seasons</th></tr></thead><tbody>${[1,2,3,4].map(h=>`<tr><td>${T.years[h-1]}</td>${c.rate[h].map(v=>`<td class="r">${sg(v)}</td>`).join('')}<td class="r">${c.n[h][0]}</td></tr>`).join('')}</tbody></table></div>
+ <div class="scroll"><table><thead><tr><th class="pl">${S.fpos} games-share formula</th>${T.game_cols.map(x=>`<th class="r">${E(x)}</th>`).join('')}<th class="r">Seasons</th></tr></thead><tbody>${[1,2,3,4].map(h=>`<tr><td>${T.years[h-1]}</td>${c.games[h].map(v=>`<td class="r">${sg(v,3)}</td>`).join('')}<td class="r">${c.n[h][1]}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">PPG rows: multiply each input by its number and add. Games rows give a share of the season (× 17). The age-curve row above is the 2027 formula's age terms alone, holding everything else equal. Ridge-fit on 2006–2025.</p>`}
+
+function tvBt(){const B=T.bt;
+ $('tvBtSum').innerHTML='<thead><tr><th>Ranked after</th><th class="r">Players</th><th class="r">Rank corr.: True Value</th><th class="r">Rank corr.: no aging</th><th class="r">Top-50 hits</th><th class="r">no aging</th><th class="r">Top-100 hits</th><th class="r">no aging</th><th class="r">Rank corr. QB / RB / WR / TE</th></tr></thead><tbody>'+
+ B.map(b=>{const m=b.m,w=(x,y)=>`<b style="color:${x>y?'#5fd38d':x===y?'var(--ink)':'var(--acc)'}">${x}</b>`;return`<tr><td>${m.base} (scored ${m.base+1}–${m.base+4})</td><td class="r">${m.n}</td><td class="r">${w(m.rho,m.nrho)}</td><td class="r">${m.nrho}</td><td class="r">${w(m.hits50,m.nhits50)}</td><td class="r">${m.nhits50}</td><td class="r">${w(m.hits100,m.nhits100)}</td><td class="r">${m.nhits100}</td><td class="r" style="white-space:nowrap">${['QB','RB','WR','TE'].map(p=>`${m['rho_'+p].toFixed(2)}<span class="pos">/${m['nrho_'+p].toFixed(2)}</span>`).join(' · ')}</td></tr>`}).join('')+'</tbody>';
+ seg($('tvBtYr'),B.map(b=>[b.m.base,'After '+b.m.base]),S.by,v=>{S.by=v;tvBt()});
+ const b=B.find(x=>x.m.base===S.by);const hit='background:rgba(47,191,113,.12)';const y0=S.by+1;
+ $('tvBtLH').innerHTML=`True Value top 100 after ${S.by}`;$('tvBtRH').innerHTML=`Actual top 100, ${y0}–${S.by+4}`;
+ const row=(p,mine)=>`<tr style="${(mine?p.ar:p.r)<=100?hit:''}"><td class="r">${mine?p.r:p.ar}</td><td class="pl"><b>${E(p.n)}</b><div class="pos">${E(p.pos)} · ${E(p.tm)} · age ${p.age} · ${p.ppg} PPG in ${S.by}</div></td><td class="r">${mine?Math.round(p.tv):Math.round(p.atv)}</td><td class="pos" style="white-space:nowrap">${p.appg.map((v,i)=>`${v||'–'}×${p.ag[i]}`).join(' · ')}</td><td class="r">${mine?'#'+p.ar:'#'+p.r}</td></tr>`;
+ $('tvBtL').innerHTML='<thead><tr><th class="r">#</th><th class="pl">Player</th><th class="r">Proj value</th><th>Actual PPG × games, next 4 yrs</th><th class="r">Actual rank</th></tr></thead><tbody>'+b.model.map(p=>row(p,1)).join('')+'</tbody>';
+ $('tvBtR').innerHTML='<thead><tr><th class="r">#</th><th class="pl">Player</th><th class="r">Actual value</th><th>PPG × games, next 4 yrs</th><th class="r">Model had him</th></tr></thead><tbody>'+b.actual.map(p=>row(p,0)).join('')+'</tbody>'}
+
+function fmtOpts(){const el=$('tvFmt');const o=[];
+ try{const D=MBX.getD();(D.leagues||[]).slice().sort((a,b)=>(a.kind==='dynasty'?0:1)-(b.kind==='dynasty'?0:1)).forEach(L=>o.push([`L:${L.id}`,`${L.name} (${L.fmt})`,MBX.fmtOf(L),MBX.tepOf(L)]))}catch(e){}
+ try{Object.entries(MBX.PRESET).forEach(([k,v])=>o.push([`P:${v}`,k,v,false]))}catch(e){o.push(['P:10|1|2|2|1|2|1','10-team Superflex','10|1|2|2|1|2|1',false])}
+ el.innerHTML=o.map(x=>`<option value="${E(x[0])}">${E(x[1])}</option>`).join('');
+ if((!S.fmt||!o.some(z=>z[0]===S.fmt))&&o.length){S.fmt=o[0][0];S.lu=o[0][2];S.tep=o[0][3]}el.value=S.fmt;$('tvTep').setAttribute('aria-pressed',S.tep);
+ el.onchange=()=>{const x=o.find(z=>z[0]===el.value);S.fmt=x[0];S.lu=x[2];S.tep=x[3];$('tvTep').setAttribute('aria-pressed',S.tep);tvRender()}}
+
+fetch('dynasty.json').then(r=>r.json()).then(d=>{T=d;
+ $('tvIntro').innerHTML=`Ranks every QB, RB, WR and TE by <b>True Value</b>: fantasy points above a replacement starter in <i>your</i> league over 2027–2030, with later years discounted. It projects each season's PPG (Value+ inputs plus a real aging curve) and games played (injury history, contract, job security), leans on draft capital for young players, and sets replacement level from the lineup you pick, so QBs rise in superflex and TEs in TE premium. Pick one of your leagues below.`;
+ fmtOpts();$('tvTep').onclick=()=>{S.tep=!S.tep;$('tvTep').setAttribute('aria-pressed',S.tep);tvRender()};
+ $('tvDisc').oninput=e=>{S.disc=+e.target.value/100;$('tvDiscV').textContent='×'+S.disc.toFixed(2);tvRender()};
+ $('tvQ').oninput=e=>{S.q=e.target.value;tvRender()};$('tvMine').onclick=e=>{S.mine=!S.mine;e.target.setAttribute('aria-pressed',S.mine);tvRender()};
+ $('tvRk').onclick=e=>{S.rk=!S.rk;e.target.setAttribute('aria-pressed',S.rk);tvRender()};
+ tvRender()}).catch(e=>{$('tvIntro').textContent='True Value data failed to load: '+e.message});
+document.querySelectorAll('.tab[data-v="vtv"]').forEach(t=>t.addEventListener('click',()=>{T&&(T._m=0);tvRender()}));
 })();
 </script>
 </body>
